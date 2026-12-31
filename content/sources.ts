@@ -1,0 +1,15 @@
+/** Whose data the site shows. The licenses ask for these names, and OpenStreetMap's also for what was changed. */
+export const SOURCES: { name: string; href: string; text: string }[] = [
+  {
+    name: 'OpenStreetMap',
+    href: 'https://www.openstreetmap.org/copyright',
+    text:
+      'Regions, towns, summits and passes are © OpenStreetMap contributors, under the Open Database License (ODbL). What was changed: the outlines of regions and towns are simplified '
+      + '(to 500 and 100 meters) and very small parts left out, and only places I have been to are kept, found by comparing them with my own recordings and photos.',
+  },
+  { name: 'Natural Earth', href: 'https://www.naturalearthdata.com/', text: 'The outlines of countries, simplified to 1 kilometer. In the public domain.' },
+  { name: 'OpenFreeMap and OpenMapTiles', href: 'https://openfreemap.org/', text: 'The background of the maps: tiles by OpenFreeMap, © OpenMapTiles, from OpenStreetMap data.' },
+  { name: 'Open-Meteo', href: 'https://open-meteo.com/', text: 'The weather of each day, under CC BY 4.0.' },
+  { name: 'Garmin', href: 'https://www.garmin.com/', text: 'My activities were recorded with a Garmin device: where they went, how far and how high.' },
+  { name: 'The trails', href: '/#adventures', text: 'The line, stages and stamping points of a trail come from those who made it. The page of each trail names them; its files are on their own website.' },
+];

@@ -1,0 +1,36 @@
+# Asked by the site's server: what an adventure's page says about itself in its header.
+query Head($slug: String!) {
+  publicAddress(slug: $slug) {
+    slug
+    kind
+  }
+  publicTrip(slug: $slug) {
+    name
+    text
+    from
+    to
+    distanceMeters
+    cover {
+      picture {
+        small
+        large
+        width
+        height
+      }
+    }
+  }
+  publicTrail(slug: $slug) {
+    name
+    text
+    distanceMeters
+    doneMeters
+    cover {
+      picture {
+        small
+        large
+        width
+        height
+      }
+    }
+  }
+}
