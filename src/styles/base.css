@@ -1,0 +1,57 @@
+:root {
+  --bg: #0e0f11;
+  --card: #17181c;
+  --line: #26282e;
+  --text: #eceef2;
+  --soft: #c4c8d1;
+  --muted: #979ba5;
+  --edge: max(20px, calc((100vw - 1180px) / 2));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; color: var(--text); font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; }
+h1, h2, h3, p, ul, ol, dl, figure { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+b { font-weight: 650; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
+/* it gets the focus when a page opens, so that a screen reader reads it; nobody tabs to it */
+h1:focus-visible, #root:focus-visible { outline: none; }
+
+h1 { font-size: clamp(38px, 5.4vw, 68px); line-height: 1; letter-spacing: -0.036em; font-weight: 740; text-wrap: balance; }
+h2 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.1; letter-spacing: -0.028em; font-weight: 700; text-wrap: balance; }
+h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 650; }
+
+.skip { position: fixed; z-index: 9; left: 12px; top: -60px; padding: 8px 16px; border-radius: 99px; background: #fff; color: #000; }
+.skip:focus { top: 12px; }
+
+.menu { position: relative; z-index: 3; display: flex; gap: 4px; width: fit-content; margin: 18px var(--edge) 0 auto; padding: 4px; border-radius: 99px; background: #0e0f11c0; border: 1px solid var(--line); font-size: 15px; }
+.menu a { padding: 6px 14px; border-radius: 99px; color: var(--soft); white-space: nowrap; }
+.menu a:hover, .menu [aria-current] { background: #ffffff14; color: #fff; }
+
+/* a card is one link, but only its title is read as one */
+.whole::after { content: ''; position: absolute; inset: 0; z-index: 2; }
+
+.text-page { width: min(760px, 100% - 40px); min-height: 60svh; margin: 0 auto; padding-top: 48px; }
+.text-page > p { margin-top: 18px; font-size: 19px; color: var(--soft); }
+.text-page a, .site-footer a, #about a, .trail-source a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #666; }
+.sources div { padding: 20px 0; border-top: 1px solid var(--line); }
+.sources { margin-top: 32px; }
+.sources dt { font-weight: 650; }
+.sources dd { margin: 4px 0 0; color: var(--soft); text-wrap: pretty; }
+
+.problem { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; padding: 18px 22px; border-radius: 16px; background: var(--card); }
+.problem button { padding: 7px 16px; border: 1px solid #ffffff30; border-radius: 99px; background: none; }
+.problem button:hover { background: #ffffff14; }
+
+.trail-source { width: min(1180px, 100% - 40px); margin: 64px auto 0; color: var(--soft); }
+.site-footer { margin-top: 110px; padding: 26px var(--edge) 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.no-script { padding: 20px var(--edge); color: var(--soft); }
+
+@media (max-width: 819px) {
+  .menu { width: auto; margin: 12px 12px 0; justify-content: space-between; gap: 0; font-size: 14.5px; }
+  .menu a { padding: 7px 9px; }
+}

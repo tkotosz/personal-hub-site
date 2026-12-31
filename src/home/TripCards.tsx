@@ -1,0 +1,56 @@
+import { useMemo, type CSSProperties } from 'react';
+import { adventurePath } from '../../shared/pages.ts';
+import type { Adventure } from '../../shared/answers.ts';
+import { count, counted, dayText, decoded, kilometers, spanOf } from '../kit.ts';
+import { boxOf, pathOf } from '../map/flat.ts';
+import { Photo } from '../Photo.tsx';
+import { Link } from '../router.tsx';
+
+/** `3 days, 142 km, 1 200 m up` */
+const factsOf = (a: Adventure): string => {
+  const days = counted(a.dayCount, 'day', 'days');
+  return [days, kilometers(a.doneMeters), ...(a.elevationGainMeters > 0 ? [`${count(a.elevationGainMeters)} m up`] : [])].join(', ');
+};
+
+/** Where it went, alone: north is up, as large as its box. */
+function Way({ lines }: { lines: string[] }) {
+  const drawing = useMemo(() => {
+    const decodedLines = lines.map((l) => decoded(l));
+    const box = boxOf(decodedLines);
+    return box === null ? null : { d: pathOf(decodedLines), box: `${box.left} ${box.top} ${Math.max(0.001, box.right - box.left)} ${Math.max(0.001, box.bottom - box.top)}` };
+  }, [lines]);
+  return drawing === null ? null : <svg className="way" viewBox={drawing.box} preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d={drawing.d} /></svg>;
+}
+
+/** A finished adventure, by its cover. */
+export function Cover({ adventure: a, color }: { adventure: Adventure; color: string }) {
+  return (
+    <li className="cover" style={{ '--c': color } as CSSProperties}>
+      <figure>
+        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 76vw, 380px" />}
+        <Way lines={a.done} />
+      </figure>
+      <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
+      {a.from !== null && <p className="num">{spanOf(a.from, a.to ?? a.from)}</p>}
+      <p className="num">{factsOf(a)}</p>
+    </li>
+  );
+}
+
+/** A trip that still goes on: what is known of it so far. */
+export function UnderWay({ adventure: a, color }: { adventure: Adventure; color: string }) {
+  return (
+    <article className="under-way" style={{ '--c': color } as CSSProperties}>
+      <figure>
+        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 92vw, 590px" />}
+        <Way lines={a.done} />
+      </figure>
+      <div>
+        {a.from !== null && <p className="when">On the way since {dayText(a.from)}</p>}
+        <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
+        {a.text !== null && <p>{a.text.split('\n')[0]}</p>}
+        <p className="num">{factsOf(a)} so far</p>
+      </div>
+    </article>
+  );
+}
