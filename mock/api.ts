@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { buildSchema, graphql } from 'graphql';
+import type { Operation } from '../server/operations.ts';
+import { mockData, type MockData } from './data.ts';
+import { pictureSvg } from './world.ts';
+
+/**
+ * The public API with invented data: saved queries only, by GET, as the real one answers them. Every query runs against
+ * schema/public.graphql, so one the real API would refuse is refused here too.
+ */
+export const SCENARIOS = {
+  full: 'everything there is',
+  empty: 'nothing is on the site yet, and the map is not shown',
+  one: 'one finished trip, and the map is not shown',
+  down: 'the API gives no answer',
+};
+export type Scenario = keyof typeof SCENARIOS;
+export const isScenario = (name: string | undefined): name is Scenario => name !== undefined && Object.hasOwn(SCENARIOS, name);
+
+const schema = buildSchema(readFileSync(fileURLToPath(new URL('../schema/public.graphql', import.meta.url)), 'utf8'), { assumeValidSDL: true });
+
+function rootOf(data: MockData, scenario: Scenario) {
+  const adventures = scenario === 'full' ? data.adventures : scenario === 'one' ? data.adventures.filter((a) => a.slug === 'copper-kettle-way-2026') : [];
+  const isHere = (slug: string) => adventures.some((a) => a.slug === slug);
+  return {
+    publicAdventures: adventures,
+    publicAddress({ slug }: { slug: string }) {
+      const now = data.moved[slug] ?? slug;
+      return adventures.find((a) => a.slug === now) ?? null;
+    },
+    publicTrip: ({ slug }: { slug: string }) => (isHere(slug) ? (data.trips.find((t) => t.slug === slug) ?? null) : null),
+    publicTrail: ({ slug }: { slug: string }) => (isHere(slug) ? (data.trails.find((t) => t.slug === slug) ?? null) : null),
+    publicPlaces: scenario === 'full' ? data.places : null,
+    publicRoutes: scenario === 'full' ? data.routes : null,
+  };
+}
+
+export function mockApi(operations: Record<string, Operation>, origin: string) {
+  const texts = new Map(Object.values(operations).map(({ id, text }) => [id, text]));
+  const data = mockData(origin);
+
+  return {
+    async answer(url: URL, scenario: Scenario, response: ServerResponse): Promise<void> {
+      const send = (status: number, body: unknown) => {
+        const isGood = status === 200 && (body as { errors?: unknown }).errors === undefined;
+        response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': isGood ? 'public, max-age=60' : 'no-store' }).end(JSON.stringify(body));
+      };
+      if (scenario === 'down') return send(503, { errors: [{ message: 'made-up failure' }] });
+      const source = texts.get(url.searchParams.get('documentId') ?? '');
+      if (source === undefined) return send(404, { errors: [{ message: 'PersistedQueryNotFound' }] });
+      send(200, await graphql({ schema, source, rootValue: rootOf(data, scenario), variableValues: JSON.parse(url.searchParams.get('variables') ?? '{}') }));
+    },
+
+    /** False: this is not the address of a picture. */
+    picture(request: IncomingMessage, response: ServerResponse): boolean {
+      const [, name, size] = /^\/pictures\/([0-9a-f]{32})\/(small|large)$/.exec(request.url ?? '') ?? [];
+      if (name === undefined) return false;
+      const side = size === 'small' ? 400 : 1600;
+      const isTall = data.adventures.some((a) => a.cover?.small.includes(name) === true && a.cover.width! < a.cover.height!);
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300' }).end(isTall ? pictureSvg(name, side * 0.75, side) : pictureSvg(name, side, side * 0.75));
+      return true;
+    },
+  };
+}
