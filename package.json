@@ -1,0 +1,30 @@
+{
+  "name": "personal-hub-site",
+  "private": true,
+  "type": "module",
+  "description": "The public site of a personal-hub: its owner's adventures on a map, projects and about, read from the public GraphQL API",
+  "scripts": {
+    "mock": "node mock/main.ts",
+    "mock:built": "node mock/main.ts --built",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/main.ts",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node --test --test-concurrency=1 'tests/browser/*.test.mjs'"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "graphql": "17.2.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
