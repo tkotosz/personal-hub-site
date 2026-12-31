@@ -33,7 +33,7 @@ Whoever runs it leads these to it, on the address of `SITE_URL`:
 |---|---|
 | `/graphql` | the public GraphQL API, for the app in the browser |
 | `/pictures/…` | the service `trips`, which has the pictures of adventures |
-| everything else | this image. It does not compress: that is for the proxy |
+| everything else | this image. It does not compress, and does not limit how often a visitor asks: that is for the proxy |
 
 `/health` says that the server runs and never asks the API. `/metrics` answers only without `X-Forwarded-For`, so not to a visitor
 who came through a proxy.
