@@ -35,9 +35,10 @@ export function setUp() {
 
 /**
  * A page in a browser context of its own. The test fails on any error in the console (but the failures a test asks for) and on
- * any request to another address. `expected`: errors the test is about. `requests`: what was asked for so far.
+ * any request to another address. `expected`: errors the test is about. `requests`: what was asked for so far. `before`: what to do
+ * with the page before it goes anywhere.
  */
-export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/ } = {}) {
+export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, before = async () => {} } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport === PHONE });
   await context.addCookies([{ name: 'mock', value: mock, url: APP }]);
   const [problems, requests] = [[], []];
@@ -57,10 +58,19 @@ export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMo
     await context.close();
     assert.deepEqual(problems, []);
   });
+  await before(page);
   const response = await page.goto(APP + path);
   if (javaScriptEnabled) await page.waitForLoadState('networkidle');
   return { page, requests, status: response.status() };
 }
+
+/** From now on everything at such an address takes its time. */
+export const slow = (page, address, ms) =>
+  page.route(address, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    // the page may be gone by then
+    await route.continue().catch(() => {});
+  });
 
 /** Nothing is wider than the window. */
 export async function fits(page, where) {

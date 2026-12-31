@@ -15,6 +15,6 @@ if (data.address !== undefined) keep('address', { slug: data.address.slug }, { p
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App missing={data.isMissing === true ? location.pathname : null} />
+    <App missing={data.isMissing === true ? location.pathname : null} first={data} />
   </StrictMode>,
 );

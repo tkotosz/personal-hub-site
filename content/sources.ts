@@ -11,5 +11,5 @@ export const SOURCES: { name: string; href: string; text: string }[] = [
   { name: 'OpenFreeMap and OpenMapTiles', href: 'https://openfreemap.org/', text: 'The background of the maps: tiles by OpenFreeMap, © OpenMapTiles, from OpenStreetMap data.' },
   { name: 'Open-Meteo', href: 'https://open-meteo.com/', text: 'The weather of each day, under CC BY 4.0.' },
   { name: 'Garmin', href: 'https://www.garmin.com/', text: 'My activities were recorded with a Garmin device: where they went, how far and how high.' },
-  { name: 'The trails', href: '/#adventures', text: 'The line, stages and stamping points of a trail come from those who made it. The page of each trail names them; its files are on their own website.' },
+  { name: 'The trails', href: '/#adventures', text: 'The line, stages and stamping points of a trail come from those who made it, as its page says. Its files are on their own website.' },
 ];

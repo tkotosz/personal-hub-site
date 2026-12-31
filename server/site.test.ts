@@ -30,7 +30,7 @@ async function listening(server: Server): Promise<string> {
 type Answers = Record<string, unknown>;
 /** `answers`: by query; one that is missing gets an error, `hangs` never gets any. */
 async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, hangs = false } = {}) {
-  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   const asked: { name: string; variables: unknown }[] = [];
   const api = await listening(createServer((incoming, response) => {
     const url = new URL(incoming.url!, 'http://api.test');
@@ -53,7 +53,7 @@ async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, han
         response.setEncoding('utf8').on('data', (part) => { text += part; }).on('end', () => resolve({ status: response.statusCode!, headers: response.headers as Record<string, string>, text }));
       }).on('error', reject).end();
     });
-  return { get, asked };
+  return { get, asked, logged: () => log.mock.calls.map(([line]) => JSON.parse(line as string) as Record<string, unknown>) };
 }
 const dataIn = (html: string) => JSON.parse(/<script type="application\/json" id="page-data">(.*?)<\/script>/s.exec(html)![1]);
 
@@ -83,7 +83,7 @@ it('says in the header what an adventure is', async () => {
   expect(text).toContain('<meta property="og:image" content="https://site.test/pictures/aa/large" />');
   expect(text).toContain('<meta property="og:url" content="https://site.test/adventures/owl-rock" />');
   expect(text).toContain('<h1>Owl Rock</h1><p>Up and down.</p>');
-  expect(dataIn(text)).toEqual({ address: { slug: 'owl-rock', kind: 'TRIP' } });
+  expect(dataIn(text)).toEqual({ address: { slug: 'owl-rock', kind: 'TRIP' }, opening: { name: 'Owl Rock', text: 'Up and down.' } });
 });
 
 it('describes an adventure without a text by its numbers', async () => {
@@ -165,6 +165,33 @@ it('does not wait for an API that says nothing', async () => {
   await get('/');
   expect(asked).toHaveLength(2);
   expect((await get('/health')).text).toBe('{"status":"ok"}\n');
+});
+
+it('keeps what the home page needs, however many addresses are made up', async () => {
+  const { get, asked } = await site({ head: head({ publicAddress: null, publicTrip: null }), adventures, numbers });
+  await get('/');
+  for (let i = 0; i < 250; i++) await get(`/adventures/made-up-${i}`);
+  await get('/');
+  expect(asked.filter((a) => a.name !== 'head').map((a) => a.name).sort()).toEqual(['adventures', 'numbers']);
+});
+
+it('asks only so much at once for addresses, and says to come back', async () => {
+  const { get, asked } = await site({}, { hangs: true, timeoutMs: 1000 });
+  const answers = await Promise.all(Array.from({ length: 40 }, (_, i) => get(`/adventures/made-up-${i}`)));
+  expect(answers.every((a) => a.status === 503 && a.headers['retry-after'] === '60')).toBe(true);
+  expect(asked).toHaveLength(10);
+  expect((await get('/metrics')).text).toContain('site_api_questions_total{operation="head",outcome="refused"} 30');
+  // and one that was turned away is asked for the next time
+  await get('/adventures/made-up-39');
+  expect(asked).toHaveLength(11);
+});
+
+it('warns once of a trail on the site without the name of who made it', async () => {
+  const listed = [{ slug: 'owl-rock', kind: 'TRIP' }, { slug: 'lantern-way', kind: 'TRAIL_ON_FOOT' }, { slug: 'goose-round', kind: 'TRAIL_BY_BIKE' }];
+  const { get, logged } = await site({ adventures: { publicAdventures: listed }, numbers });
+  await get('/');
+  await get('/sources');
+  expect(logged()).toEqual([expect.objectContaining({ level: 'warning', message: expect.stringContaining('content/trails.ts'), slug: 'goose-round' })]);
 });
 
 it('keeps search engines away until it is told otherwise', async () => {

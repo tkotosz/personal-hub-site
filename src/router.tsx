@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 import { SITE } from '../content/site.ts';
 
 /** The address, and moving between pages without loading them anew. */
@@ -39,16 +39,36 @@ export function focusContent(): void {
   start.focus({ preventScroll: true });
 }
 
-/** After another page was opened: whoever listens to the page hears its name, and an address with a part of the page leads there. */
-export function useArrival(path: string, hash: string): void {
+/** What a visitor does who goes on by themselves. */
+const BY_HAND = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+
+/**
+ * After another page was opened: whoever listens to the page hears its name, and an address with a part of the page leads there.
+ * `waiting`: how many answers the page still waits for. Each can bring the part or push it down, so it is led to again after
+ * each, until all are there or the visitor goes on.
+ */
+export function useArrival(path: string, hash: string, waiting: number): void {
+  const sought = useRef<string | null>(null);
   useEffect(() => {
-    if (hash.length > 1) document.getElementById(hash.slice(1))?.scrollIntoView();
-    else if (hasMoved) focusContent();
+    sought.current = hash.length > 1 ? hash.slice(1) : null;
+    if (sought.current === null) {
+      if (hasMoved) focusContent();
+      return;
+    }
+    const stop = () => { sought.current = null; };
+    for (const what of BY_HAND) addEventListener(what, stop, { passive: true });
+    return () => { for (const what of BY_HAND) removeEventListener(what, stop); };
   }, [path, hash]);
+  useEffect(() => {
+    if (sought.current === null) return;
+    document.getElementById(sought.current)?.scrollIntoView();
+    if (waiting === 0) sought.current = null;
+  }, [path, hash, waiting]);
 }
 
-export function useTitle(title: string | null): void {
-  useEffect(() => { document.title = title === null ? SITE.name : `${title} · ${SITE.name}`; }, [title]);
+/** Null: the general title. Undefined: not known yet, so the one that is there stays. */
+export function useTitle(title: string | null | undefined): void {
+  useEffect(() => { if (title !== undefined) document.title = title === null ? SITE.name : `${title} · ${SITE.name}`; }, [title]);
 }
 
 /** A link inside the site. With a key held it is the browser's, for a new tab. */

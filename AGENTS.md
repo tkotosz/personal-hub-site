@@ -48,8 +48,9 @@ earlier address.
 - **This repository is public.** Only invented people, places, trails and dates in tests, mock and examples. Of the owner only what
   is in `content/`.
 - **A part is there only when it has something in it:** no "coming soon", no empty heading, no menu item that leads to nothing.
-- **The menu and the intro are written twice,** in `server/html.ts` (before any code runs) and in `src/Menu.tsx` and
-  `src/pages/Home.tsx`. They have to be the same to the letter, or the page jumps; a browser test compares them.
+- **The menu, the intro and the name of an adventure are written twice,** in `server/html.ts` (before any code runs) and in
+  `src/Menu.tsx`, `src/pages/Home.tsx` and `src/pages/AdventurePage.tsx` (`Waiting`). They have to be the same to the letter, or the
+  page jumps; browser tests compare them.
 - **Node runs the server's TypeScript as it is:** only types that can be left out (no `enum`, no parameter properties), imports with
   `.ts`, and no package: the image has none. `server/`, `shared/` and `content/` import nothing from `src/`.
 - A saved query changes its id with every byte. A new public field is live before a site that asks for it. A list in the public

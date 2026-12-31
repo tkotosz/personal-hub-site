@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SITE } from '../content/site.ts';
+import { TRAIL_SOURCES } from '../content/trails.ts';
 import { adventurePath, pageOf, partsOf, type Page, type PageData, type Parts } from '../shared/pages.ts';
 import type { Ask } from './api.ts';
 import type { File } from './files.ts';
@@ -54,8 +55,19 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     ...(isIndexed ? {} : { 'X-Robots-Tag': 'noindex' }),
   };
 
+  /** Said once for each: the owner can put a trail on the site, or give it another address, without a release of the site. */
+  const unnamed = new Set<string>();
+  function warnOfUnnamed(adventures: { slug: string; kind: string }[]): void {
+    for (const { slug, kind } of adventures) {
+      if (kind === 'TRIP' || Object.hasOwn(TRAIL_SOURCES, slug) || unnamed.has(slug)) continue;
+      unnamed.add(slug);
+      console.log(JSON.stringify({ service: 'site', level: 'warning', message: 'A trail on the site has no entry in content/trails.ts: its page does not name who made it', slug }));
+    }
+  }
+
   async function known(): Promise<{ data: PageData; parts: Parts }> {
     const [adventures, numbers] = await Promise.all([ask('adventures'), ask('numbers')]);
+    warnOfUnnamed(adventures?.publicAdventures ?? []);
     const data: PageData = { adventures: adventures?.publicAdventures, numbers: numbers?.publicPlaces };
     return { data, parts: partsOf(data.adventures, data.numbers) };
   }
@@ -79,8 +91,9 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     if (address.slug !== slug) return { status: 301, headers: { Location: `${adventurePath(address.slug)}${search}`, 'Cache-Control': 'public, max-age=300' }, body: '' };
     const about = aboutAdventure(head, adventurePath(slug));
     if (about === null) return missing(path);
+    warnOfUnnamed([address]);
     const it = (head.publicTrip ?? head.publicTrail)!;
-    return page(200, path, about, firstOfPage(parts, path, it.name, it.text), { address });
+    return page(200, path, about, firstOfPage(parts, path, it.name, it.text), { address, opening: { name: it.name, text: it.text } });
   }
 
   async function sitemap(): Promise<Answer> {

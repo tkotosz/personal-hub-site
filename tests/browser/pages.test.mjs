@@ -1,7 +1,7 @@
 // The other pages: the map with its list, a trip, a trail, sources, and addresses that lead nowhere or elsewhere.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP, fits, open, PHONE, setUp, WIDE } from './app.mjs';
+import { APP, fits, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 
 setUp();
 const h1 = (page) => page.getByRole('heading', { level: 1 });
@@ -73,6 +73,40 @@ test('a trail says where it comes from', async (t) => {
   await page.getByText('stamping points passed', { exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Friends of the Lantern Way' }).getAttribute('href'), 'https://lanterns.example.com/');
   assert.equal(await page.getByRole('button').count(), 0);
+  // nobody has written down yet who made this one
+  const other = await open(t, '/adventures/goose-round');
+  await other.page.getByText('come from those who made it').waitFor();
+});
+
+test('the name and the text of an adventure stay from the first moment on', async (t) => {
+  for (const [path, name, text, when] of [
+    ['/adventures/lantern-way', 'The Lantern Way', 'From the old mill to the sea, a few days every year.', 'On foot, 6 stages'],
+    ['/adventures/goose-round', 'The Goose Round', undefined, 'By bike, 2 stages'],
+  ]) {
+    const { page } = await open(t, path, {
+      before: async (page) => {
+        await slow(page, '**/graphql?*', 600);
+        await slow(page, '**/assets/TrailView-*.js', 600);
+        // everything the page ever showed, from when the browser had read it to the end
+        await page.addInitScript(() => {
+          window.shown = [];
+          window.openings = new Set();
+          const look = () => {
+            if (document.readyState === 'loading') return;
+            const now = [document.querySelector('h1')?.textContent, document.querySelector('#content > p')?.textContent, document.title];
+            if (JSON.stringify(window.shown.at(-1)) !== JSON.stringify(now)) window.shown.push(now);
+            if (document.querySelector('.text-page') !== null) window.openings.add(document.getElementById('root').innerHTML);
+          };
+          document.addEventListener('readystatechange', look);
+          new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true });
+        });
+      },
+    });
+    await page.getByRole('heading', { name: 'Stages', exact: true }).waitFor();
+    const title = `${name} · Tibor Kotosz`;
+    assert.deepEqual(await page.evaluate(() => window.shown.map((s) => s.map((x) => x ?? undefined))), [[name, text, title], [name, when, title]]);
+    assert.equal(await page.evaluate(() => window.openings.size), 1, 'the app draws the same as the server');
+  }
 });
 
 test('an unknown address says so and leads back', async (t) => {
@@ -109,6 +143,7 @@ test('a file that is gone since the last version takes only its own part with it
   await page.route('**/assets/TripView-*.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
   await page.locator('.cover').first().click();
   await page.getByText("This adventure can't be loaded right now.").waitFor();
+  assert.equal(await page.getByRole('contentinfo').count(), 1);
   await page.getByRole('link', { name: 'Home' }).click();
   await page.getByRole('heading', { name: 'Projects' }).waitFor();
 });
@@ -118,4 +153,35 @@ test('from another page the menu leads to a part of the home page', async (t) =>
   await page.getByRole('link', { name: 'About' }).click();
   await page.waitForURL('**/#about');
   await page.waitForFunction(() => document.getElementById('about').getBoundingClientRect().top < innerHeight);
+});
+
+for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
+  test(`from an adventure opened by its link the menu leads to the parts of the home page, on a ${name}`, async (t) => {
+    // the home page does not know its adventures then, and they push everything below them down
+    for (const part of ['Adventures', 'Projects', 'About']) {
+      const { page } = await open(t, '/adventures/copper-kettle-way-2026', { viewport });
+      await slow(page, '**/graphql?*', 500);
+      await page.getByRole('link', { name: part, exact: true }).click();
+      await page.waitForURL(`**/#${part.toLowerCase()}`);
+      await page.locator('.trail').first().waitFor({ state: 'attached' });
+      await page.waitForFunction((id) => {
+        const { top } = document.getElementById(id).getBoundingClientRect();
+        // the last part can't come higher than the end of the page lets it
+        return Math.abs(top - 40) < 2 || (top > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+      }, part.toLowerCase(), { timeout: 5000 });
+      await page.context().close();
+    }
+  });
+}
+
+test('whoever scrolls while the home page still loads is left where they are', async (t) => {
+  const { page } = await open(t, '/adventures/lantern-way', { viewport: WIDE, reducedMotion: 'reduce' });
+  await slow(page, '**/graphql?*', 1000);
+  await page.getByRole('link', { name: 'Projects' }).click();
+  await page.waitForFunction(() => scrollY > 0);
+  await page.mouse.wheel(0, -5000);
+  await page.waitForFunction(() => scrollY === 0);
+  await page.locator('.trail').first().waitFor({ state: 'attached' });
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.evaluate(() => scrollY), 0);
 });

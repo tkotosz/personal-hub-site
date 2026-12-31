@@ -17,6 +17,8 @@ lead elsewhere. A request for a page:
 1. `pageOf` (`shared/pages.ts`) says which page an address is; the app uses the same.
 2. It asks the public API: for an adventure `head`, for every other page `adventures` and `numbers`. An answer is used again for 30
    seconds, a missing one for 3, so many visitors at once ask once, and what the owner takes off is gone within a minute.
+   No more than 10 questions about addresses run at once, and their answers are kept apart from the others: whoever makes up
+   addresses neither keeps the hub busy nor makes the home page ask again. How often one visitor may ask is for the proxy to limit.
 3. It puts into `index.html`: title, description, `og:` tags; the menu and the first texts as plain HTML; and what it knows as JSON
    (`PageData`), with which the app starts instead of asking again.
 
@@ -38,7 +40,7 @@ is a 404; the page that wanted it offers to load itself anew.
 from the address in `content/site.ts`.
 
 **Metrics:** `site_requests_total` by kind of page and status (never by address), `site_request_duration_seconds`,
-`site_api_questions_total` by query and outcome, `site_memory_bytes`. Logs are JSON lines: start, stop, and what went wrong. Visitors
+`site_api_questions_total` by query and outcome (`refused`: too many at once), `site_memory_bytes`. Logs are JSON lines: start, stop, and what went wrong. Visitors
 are not logged.
 
 Turned down: drawing React on the server. Only the menu, the name and the first texts have to be there early, and they are a few lines.
@@ -53,7 +55,7 @@ query, so that the browser and the proxy can keep an answer; what was asked for 
 
 **What loads when:** the first download has the home page and the plain map (a test keeps its size down). The light data is in the page. The
 countries and the faint ways are asked for after it is drawn; regions, towns and summits only by who looks at them on `/map`; the view of
-a trip or a trail is a file of its own.
+a trip or a trail is a file of its own. Until it is there the page shows the name and the text the server put into it.
 
 **Colors** of adventures come from the order they began, so a new one changes none of the others.
 
@@ -74,4 +76,5 @@ package is to have. To put it in:
   globe belongs there: once, not on a second visit, not with reduced motion.
 - `src/standins/` goes, and the words of `shared/words.ts` that only `kit.ts` passes on.
 
-Who made a trail (`content/trails.ts`) is shown below the view, by the site.
+Who made a trail (`content/trails.ts`) is shown below the view, by the site. A trail without an entry there gets a general line, and the
+server logs a warning with its address.
