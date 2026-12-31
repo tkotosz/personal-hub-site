@@ -1,0 +1,42 @@
+# personal-hub-site
+
+The public site of a personal-hub: its owner's adventures on a map, a page for each trip and trail, projects and about. A React
+app and a small Node server that hands it out. What it shows it reads from the hub's public GraphQL API, which has only what the
+owner put on the site.
+
+```sh
+make mock     # the site on http://localhost:5197 with invented data (no platform needed)
+make check    # TypeScript, unit tests, browser tests, the image
+```
+
+Without Docker: `npm ci && npm run mock`. See `AGENTS.md` and `docs/architecture.md`.
+
+## What to change for another owner
+
+The texts are in `content/`: name, intro, projects and about in `site.ts`, who made a trail in `trails.ts`, whose data it is in
+`sources.ts`. `public/manifest.webmanifest` has the name once more, `public/icons/` the icon.
+
+## The image
+
+`tkotosz/personal-hub-site:X.Y.Z`, published by the release `vX.Y.Z`. HTTP on port 8080, as the user `node`; it writes nothing.
+
+| Setting | What it is |
+|---|---|
+| `PUBLIC_API_URL` | The public GraphQL API as the server reaches it, such as `http://gateway-public:4000/graphql`. Required |
+| `SITE_URL` | The site's own address, such as `https://example.org`. Required |
+| `INDEXED` | `true` lets search engines in. Anything else: `noindex` on every answer, `robots.txt` keeps them away, no sitemap |
+| `PORT` | The port, 8080 when it is not set |
+
+Whoever runs it leads these to it, on the address of `SITE_URL`:
+
+| Path | Where |
+|---|---|
+| `/graphql` | the public GraphQL API, for the app in the browser |
+| `/pictures/…` | the service `trips`, which has the pictures of adventures |
+| everything else | this image. It does not compress: that is for the proxy |
+
+`/health` says that the server runs and never asks the API. `/metrics` answers only without `X-Forwarded-For`, so not to a visitor
+who came through a proxy.
+
+**The saved queries** are in `/app/operations/*.graphql`. The public API runs only queries it was given before: they have to be
+there, byte for byte, before a version of this image is used.
