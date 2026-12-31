@@ -1,0 +1,68 @@
+// What the browser tests share: the built site on invented data (mock/main.ts --built), as the image hands it out, and pages in
+// Chromium. What the API answers is chosen by the `mock` cookie (mock/api.ts). The test files run one after the other.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { after, before } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+export const APP = 'http://localhost:5197';
+export const PHONE = { width: 390, height: 844 };
+export const WIDE = { width: 1440, height: 900 };
+/** The map's background: the only address besides the site's own a page may ask. The tests never reach it. */
+const TILES = 'https://tiles.openfreemap.org';
+const EMPTY_STYLE = JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#111' } }] });
+
+let server;
+let browser;
+/** Starts the site and the browser for a test file. */
+export function setUp() {
+  before(async () => {
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    server = spawn('node', ['mock/main.ts', '--built'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+    for (let tries = 0; ; tries++) {
+      if (await fetch(`${APP}/health`).then((r) => r.ok, () => false)) break;
+      assert.ok(tries < 100 && server.exitCode === null, 'the site did not start');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    browser = await chromium.launch();
+  });
+  after(async () => {
+    await browser?.close();
+    server?.kill();
+  });
+}
+
+/**
+ * A page in a browser context of its own. The test fails on any error in the console (but the failures a test asks for) and on
+ * any request to another address. `expected`: errors the test is about. `requests`: what was asked for so far.
+ */
+export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/ } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport === PHONE });
+  await context.addCookies([{ name: 'mock', value: mock, url: APP }]);
+  const [problems, requests] = [[], []];
+  await context.route((url) => url.origin !== APP, (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === TILES) return route.fulfill({ status: 200, contentType: 'application/json', body: EMPTY_STYLE });
+    problems.push(`a request to ${url}`);
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on('request', (request) => requests.push(new URL(request.url())));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/status of (404|503)/.test(message.text()) && !expected.test(message.text())) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  t.after(async () => {
+    await context.close();
+    assert.deepEqual(problems, []);
+  });
+  const response = await page.goto(APP + path);
+  if (javaScriptEnabled) await page.waitForLoadState('networkidle');
+  return { page, requests, status: response.status() };
+}
+
+/** Nothing is wider than the window. */
+export async function fits(page, where) {
+  assert.equal(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth)), 0, `${where} is wider than the window`);
+}
