@@ -1,8 +1,8 @@
-import type { Address, Adventure, Numbers } from './answers.ts';
+import type { Address, Adventure, Kit, KitListed, Numbers } from './answers.ts';
 import { count } from './words.ts';
 
 /** The site's addresses and what is the same on every page: the server and the app both go by this. */
-export type Page = { name: 'home' } | { name: 'map' } | { name: 'sources' } | { name: 'adventure'; slug: string } | { name: 'unknown' };
+export type Page = { name: 'home' } | { name: 'map' } | { name: 'sources' } | { name: 'adventure'; slug: string } | { name: 'gear' } | { name: 'kit'; slug: string } | { name: 'unknown' };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -12,30 +12,46 @@ export function pageOf(pathname: string): Page {
   if (path === '/') return { name: 'home' };
   if (path === '/map') return { name: 'map' };
   if (path === '/sources') return { name: 'sources' };
-  const slug = /^\/adventures\/([^/]+)$/.exec(path)?.[1];
-  return slug !== undefined && slug.length <= 80 && SLUG.test(slug) ? { name: 'adventure', slug } : { name: 'unknown' };
+  if (path === '/gear') return { name: 'gear' };
+  const [, of, slug] = /^\/(adventures|gear)\/([^/]+)$/.exec(path) ?? [];
+  if (slug === undefined || slug.length > 80 || !SLUG.test(slug)) return { name: 'unknown' };
+  return { name: of === 'gear' ? 'kit' : 'adventure', slug };
 }
 
 export const adventurePath = (slug: string): string => `/adventures/${slug}`;
+export const kitPath = (slug: string): string => `/gear/${slug}`;
 
 /** Which parts there are: one without anything in it is on no page and in no menu. */
-export type Parts = { map: boolean; adventures: boolean };
+export type Parts = { map: boolean; adventures: boolean; gear: boolean };
 
-export const partsOf = (adventures: Adventure[] | undefined, numbers: Numbers | null | undefined): Parts => ({
+export const partsOf = (adventures: Adventure[] | undefined, numbers: Numbers | null | undefined, kits: KitListed[] | undefined): Parts => ({
   map: (numbers ?? null) !== null || (adventures ?? []).length > 0,
   adventures: (adventures ?? []).length > 0,
+  gear: (kits ?? []).length > 0,
 });
 
-export type MenuItem = { href: string; text: string; isHere: boolean };
+/** `current`: where one is, as `aria-current` has it: this page, or (`true`) one below it. */
+export type MenuItem = { href: string; text: string; current?: 'page' | 'true' };
+const currentOf = (href: string, path: string): MenuItem['current'] => (href === path ? 'page' : href !== '/' && path.startsWith(`${href}/`) ? 'true' : undefined);
 /** The menu of the page at a path. */
 export const menuOf = (parts: Parts, path: string): MenuItem[] =>
   [
     ...(path === '/' ? [] : [{ href: '/', text: 'Home' }]),
     ...(parts.map ? [{ href: '/map', text: 'Map' }] : []),
     ...(parts.adventures ? [{ href: '/#adventures', text: 'Adventures' }] : []),
+    ...(parts.gear ? [{ href: '/gear', text: 'Gear' }] : []),
     { href: '/#projects', text: 'Projects' },
     { href: '/#about', text: 'About' },
-  ].map((item) => ({ ...item, isHere: item.href === path }));
+  ].map((item) => ({ ...item, current: currentOf(item.href, path) }));
+
+/** The kits beside the title of each page about gear. Those about a bike are together on /gear, so they have one tab; one tab alone is none. */
+export function tabsOf(kits: KitListed[], slug: string | null): MenuItem[] {
+  const bikes = kits.filter((k) => k.describes !== null);
+  const isOneTab = bikes.length > 1;
+  const tabs = kits.filter((k) => !isOneTab || k.describes === null).map((k): MenuItem => ({ href: kitPath(k.slug), text: k.name, current: k.slug === slug ? 'page' : undefined }));
+  if (isOneTab) tabs.push({ href: '/gear#bikes', text: 'Bikes', current: bikes.some((k) => k.slug === slug) ? 'true' : undefined });
+  return tabs.length > 1 ? tabs : [];
+}
 
 export type NumberShown = { href: string; number: string; text: string };
 /** The numbers below the intro; what there is none of is left out. */
@@ -56,6 +72,9 @@ export type Opening = { name: string; text: string | null; color?: string };
 export type PageData = {
   adventures?: Adventure[];
   numbers?: Numbers | null;
+  kits?: KitListed[];
+  /** What is at the address of a kit's page. */
+  kit?: Kit;
   /** What is at the address of an adventure's page. */
   address?: Address;
   /** What is known of it before the adventure itself has loaded: its name and text are in the page. */
