@@ -13,8 +13,7 @@ Without Docker: `npm ci && npm run mock`. See `AGENTS.md` and `docs/architecture
 
 ## What to change for another owner
 
-The texts are in `content/`: name, intro, projects and about in `site.ts`, who made a trail in `trails.ts`, whose data it is in
-`sources.ts`. `public/manifest.webmanifest` has the name once more, `public/icons/` the icon.
+The texts are in `content/`: name, intro, projects and about in `site.ts`, whose data it is in `sources.ts`. `public/manifest.webmanifest` has the name once more, `public/icons/` the icon.
 
 ## The image
 

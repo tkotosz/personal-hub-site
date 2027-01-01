@@ -40,8 +40,9 @@ earlier address.
 - `schema/public.graphql`: the public API, put together from the public schemas of trips, explore and activities.
 - `shared/`: what the server and the app both use: the types of the answers, addresses, the menu, how numbers and days are written.
 - `server/`: `site.ts` answers requests, `html.ts` writes what is of one page into `index.html`, `api.ts` asks the public API.
-- `src/`: the app. `pages/`, `home/` (the cards), `map/` (the plain map), `api.ts`, `router.tsx`.
-- `src/kit.ts`: the one door to the package shared with the admin app. `src/standins/`: what is behind it until the package is there.
+- `src/`: the app. `pages/`, `home/` (the cards), `map/` (whichever map it is, and the plain one), `api.ts`, `router.tsx`.
+- `src/kit.ts`, `src/kit/`: the one door to the package shared with the admin app (`@tkotosz/adventure-kit`): the views of a trip and a
+  trail, and the map. What should look or work differently there is changed in the package, in personal-hub-admin.
 
 ## Rules that are easy to break
 
@@ -51,12 +52,13 @@ earlier address.
 - **The menu, the intro and the name of an adventure are written twice,** in `server/html.ts` (before any code runs) and in
   `src/Menu.tsx`, `src/pages/Home.tsx` and `src/pages/AdventurePage.tsx` (`Waiting`). They have to be the same to the letter, or the
   page jumps; browser tests compare them.
+- **No class of the site is named as one of the kit's** (`.trip…`, `.trail…`): its styles stay once a map or an adventure was opened.
 - **Node runs the server's TypeScript as it is:** only types that can be left out (no `enum`, no parameter properties), imports with
   `.ts`, and no package: the image has none. `server/`, `shared/` and `content/` import nothing from `src/`.
 - A saved query changes its id with every byte. A new public field is live before a site that asks for it. A list in the public
   schema needs `@listSize`, or it counts as 100 (`tests/operations.test.ts` counts).
 - Whatever goes from the API into HTML goes through `escaped`, into the page's JSON through `embedded`.
-- The policy in `server/site.ts` allows no other address but the map's background. Nothing else may be loaded from elsewhere: no
+- The policy in `server/site.ts` allows no other address but the map's background, and no style or script written into the page. Nothing else may be loaded from elsewhere: no
   fonts, no statistics, no pictures.
 - An address once given stays: `/adventures/<slug>` answers 301 when the adventure has another now.
 - `useEffect` callbacks never return a value by accident: `() => { scrollTo(0, 0); }`, not `() => scrollTo(0, 0)`.

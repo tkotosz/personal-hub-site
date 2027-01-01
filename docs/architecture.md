@@ -37,7 +37,7 @@ while the API gives no answer it is a 503, as a list without the adventures woul
 is a 404; the page that wanted it offers to load itself anew.
 
 **The policy** (`POLICY` in `server/site.ts`): scripts, pictures and answers from the site's own address only, and the map's background
-from the address in `content/site.ts`.
+from the address in `content/site.ts`. MapLibre's worker is a file of the site (`src/kit.ts` says which), so there is no `blob:` for it.
 
 **Metrics:** `site_requests_total` by kind of page and status (never by address), `site_request_duration_seconds`,
 `site_api_questions_total` by query and outcome (`refused`: too many at once), `site_memory_bytes`. Logs are JSON lines: start, stop, and what went wrong. Visitors
@@ -54,27 +54,38 @@ query, so that the browser and the proxy can keep an answer; what was asked for 
 (`virtual:operations`, `vite.config.ts`), the server reads the files. personal-hub takes them out of the image.
 
 **What loads when:** the first download has the home page and the plain map (a test keeps its size down). The light data is in the page. The
-countries and the faint ways are asked for after it is drawn; regions, towns and summits only by who looks at them on `/map`; the view of
-a trip or a trail is a file of its own. Until it is there the page shows the name and the text the server put into it.
+map with MapLibre, the countries and the faint ways are asked for after it is drawn; regions, towns and summits only by who looks at them
+on `/map` or comes close enough; the view of a trip or a trail is a file of its own. Until it is there the page shows the name and the
+text the server put into it, or the list had, with the menu where the view has it.
 
-**Colors** of adventures come from the order they began, so a new one changes none of the others.
+**Colors** of adventures come from the order they began (`shared/colors.ts`), so a new one changes none of the others. A trail has the
+same one on its own page: there the server says which, as the page does not load the list.
+
+**Cards and map** light up together: whichever of the two the mouse or the focus is on, the home page and the list of `/map` know it
+as `lit` and tell the other.
 
 ## The map
 
-`SiteMap` draws the map of the kit where there is one and the browser has WebGL. Otherwise, and until it has loaded, `LinesMap`: everything
-as lines in an SVG, without a background. Both have the props of `src/map/types.ts`. On `LinesMap` names never lie over each other; one
-without a free place is left out, as the list has it too.
+`SiteMap` shows the kit's map (`src/kit/LiveMap.tsx`) where the browser has WebGL. Until it is there, and where it can't be shown (no
+WebGL, its file gone, no background), `LinesMap` is in its place: everything as lines in an SVG. The lines wait a moment before they
+show themselves, so most visits see only the one map. Both have the props of `src/map/types.ts`. On either, names never lie over each
+other; one without a free place is left out, as the list has it too.
+
+- **On the home page** it is the top of a page to scroll past: no finger moves it, and only the adventures can be tapped. It flies in from
+  the globe once for each visitor (`src/home/flight.ts` keeps that in the browser), and not with reduced motion.
+- **On `/map`** everything can be tapped: a country, region, town or summit is then shown in the list, and one chosen in the list is gone
+  to. Countries turn into regions and those into towns closer in, as in the hub. The chosen one has a line around it at every level.
 
 ## The kit
 
-The views of a trip and a trail and the map are to be the same as in the hub's admin app: they come from its package
-`@tkotosz/adventure-kit`. Everything of it goes through `src/kit.ts`. Until it is there, `src/standins/` has plain ones with the props the
-package is to have. To put it in:
+The views of a trip and a trail and the map are the same as in the hub's admin app: they come from its package `@tkotosz/adventure-kit`
+(the folder `packages/adventure-kit` of personal-hub-admin; its `README.md` says what is in it). Only `src/kit.ts` and `src/kit/` know it:
 
-- `TripView`, `TrailView`: the package's, with an adapter from `Trip` and `Trail` (`shared/answers.ts`) if its types differ, and its styles.
-- `loadMap`: a component with `MapProps` around the package's map. The address of MapLibre's worker comes from this app. The flight from the
-  globe belongs there: once, not on a second visit, not with reduced motion.
-- `src/standins/` goes, and the words of `shared/words.ts` that only `kit.ts` passes on.
+- `shown.ts` turns what the public API answers into what the views draw; `TripPage` and `TrailPage` put the site's menu and foot around them.
+- `LiveMap.tsx` is the kit's map with the props of the site's.
+- `styles.ts` loads the kit's styles and, after them, what the site changes (`src/styles/kit.css`). They stay when one goes back to the home
+  page, so the site has no class named as one of the kit's (`.trip…`, `.trail…`, `.adventure-label`).
 
-Who made a trail (`content/trails.ts`) is shown below the view, by the site. A trail without an entry there gets a general line, and the
-server logs a warning with its address.
+Without `tools` the views have nothing of the owner's. Another version of the kit: change its address in `package.json`, `npm install`.
+
+Who made a trail is part of what the API says of it (`source`), and shown below the trail with the way to their website.
