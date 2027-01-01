@@ -28,7 +28,7 @@ export function MapPage() {
   const adventures = askedAdventures.data?.publicAdventures;
   const askedNumbers = useAsked('numbers');
   const numbers = askedNumbers.data?.publicPlaces;
-  const parts = partsOf(adventures, numbers);
+  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits);
   const map = useMapData(adventures, numbers);
   const [lit, setLit] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);

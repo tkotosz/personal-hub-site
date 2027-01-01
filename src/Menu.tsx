@@ -5,7 +5,7 @@ import { Link } from './router.tsx';
 export function Menu({ parts, path }: { parts: Parts; path: string }) {
   return (
     <nav className="menu" aria-label="Menu">
-      {menuOf(parts, path).map(({ href, text, isHere }) => <Link key={href} href={href} aria-current={isHere ? 'page' : undefined}>{text}</Link>)}
+      {menuOf(parts, path).map(({ href, text, current }) => <Link key={href} href={href} aria-current={current}>{text}</Link>)}
     </nav>
   );
 }
