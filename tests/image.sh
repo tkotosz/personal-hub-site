@@ -16,7 +16,8 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' "$container")" = healthy
   sleep 1
 done
 page=$(get /)
-echo "$page" | grep -q '<title>Tibor Kotosz</title>'
+# whoever's name it is
+echo "$page" | grep -q '<title>[^<]'
 get "$(echo "$page" | sed -nE 's/.*src="(\/assets\/[^"]+\.js)".*/\1/p')" >/dev/null
 get /icons/icon.svg | grep -q '<svg'
 get /metrics | grep -q site_requests_total

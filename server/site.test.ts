@@ -1,14 +1,18 @@
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
+import { SITE } from '../content/site.ts';
 import { UNWRITTEN, WRITTEN } from '../mock/texts.ts';
 import { publicApi } from './api.ts';
+import { escaped } from './html.ts';
 import { metrics } from './metrics.ts';
 import { readOperations } from './operations.ts';
 import { createSite } from './site.ts';
 
 /** The server over HTTP, with a stand-in for the public API that answers what a test gives it. */
 const operations = readOperations('operations');
+/** The owner's, whoever that is, as it is in HTML. */
+const NAME = escaped(SITE.name);
 const nameOf = Object.fromEntries(Object.entries(operations).map(([name, { id }]) => [id, name]));
 const TEMPLATE = '<head><!--head--></head><body><div id="root"><!--first--></div></body>';
 const TRIP = { name: 'Owl Rock', text: 'Up and down.', from: '2026-05-01', to: '2026-05-03', distanceMeters: 48_600, preview: 'https://site.test/pictures/aa/preview' };
@@ -68,11 +72,11 @@ it('hands out the home page with name, intro, menu and what the app starts with'
   const { status, headers, text } = await get('/');
   expect(status).toBe(200);
   expect(headers['cache-control']).toBe('no-cache');
-  expect(text).toContain('<title>Tibor Kotosz</title>');
+  expect(text).toContain(`<title>${NAME}</title>`);
   expect(text).toContain('<link rel="canonical" href="https://site.test/" />');
-  expect(text).toMatch(/<h1>Tibor Kotosz<\/h1>.*<b class="num">1\u202f200<\/b>towns/);
+  expect(text).toMatch(/<\/h1>.*<b class="num">1\u202f200<\/b>towns/);
   expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a><a href="/#about">About</a></nav>');
-  expect(text).toContain(`<h1>Tibor Kotosz</h1><p>${WRITTEN.intro}</p>`);
+  expect(text).toContain(`<h1>${NAME}</h1><p>${WRITTEN.intro}</p>`);
   expect(text).toContain(`<meta name="description" content="${WRITTEN.intro}" />`);
   expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
 
@@ -84,12 +88,12 @@ it('leaves out what the owner has not written', async () => {
   const { get } = await site({ adventures, numbers, kits, head: head() }, { texts: UNWRITTEN });
   const { text } = await get('/');
   expect(text).toContain('<a href="/gear">Gear</a></nav>');
-  expect(text).toContain('<h1>Tibor Kotosz</h1><div class="numbers">');
+  expect(text).toContain(`<h1>${NAME}</h1><div class="numbers">`);
   for (const path of ['/', '/map', '/nothing']) expect((await get(path)).text, path).not.toMatch(/<meta (name|property)="(og:)?description"/);
   expect((await get('/adventures/owl-rock')).text).toContain('<a href="/gear">Gear</a></nav>');
   // and with nothing on the site either there is no menu
   const bare = (await (await site({ adventures: { publicAdventures: [] }, numbers: { publicPlaces: null }, kits: { publicKits: [] } }, { texts: UNWRITTEN })).get('/')).text;
-  expect(bare).toContain('<header class="hero is-bare"><div class="intro" id="content"><h1>Tibor Kotosz</h1></div></header>');
+  expect(bare).toContain(`<header class="hero is-bare"><div class="intro" id="content"><h1>${NAME}</h1></div></header>`);
 });
 
 it('says in the header what an adventure is', async () => {
@@ -99,8 +103,8 @@ it('says in the header what an adventure is', async () => {
   // and the kits, for the menu
   expect(asked).toEqual(expect.arrayContaining([{ name: 'head', variables: { slug: 'owl-rock' } }, { name: 'kits', variables: {} }]));
   expect(asked).toHaveLength(2);
-  expect(text).toContain('<title>Owl Rock · Tibor Kotosz</title>');
-  expect(text).toContain('<meta property="og:title" content="Owl Rock · Tibor Kotosz" />');
+  expect(text).toContain(`<title>Owl Rock · ${NAME}</title>`);
+  expect(text).toContain(`<meta property="og:title" content="Owl Rock · ${NAME}" />`);
   expect(text).toContain('<meta property="og:description" content="Up and down." />');
   expect(text.match(/<meta property="og:image.*?>/g)).toEqual([
     '<meta property="og:image" content="https://site.test/pictures/aa/preview" />', '<meta property="og:image:type" content="image/jpeg" />',
@@ -127,7 +131,7 @@ it('escapes what the owner wrote, wherever it is put', async () => {
   const { get } = await site({ head: head({ publicTrip: { ...TRIP, name, text: name } }), adventures: { publicAdventures: [{ slug: 'a', name: `</script><script>alert(1)</script>\u2028` }] }, numbers });
   const { text } = await get('/adventures/owl-rock');
   const safe = '&lt;/title&gt;&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt; &amp; &#39;you&#39; $&amp; $&#39;';
-  expect(text).toContain(`<title>${safe} · Tibor Kotosz</title>`);
+  expect(text).toContain(`<title>${safe} · ${NAME}</title>`);
   expect(text).toContain(`<h1>${safe}</h1>`);
   expect(text).not.toContain('<script>alert');
   const home = (await get('/')).text;
@@ -140,7 +144,7 @@ it('answers 404 for what is not there', async () => {
   const { get, asked } = await site({ head: head({ publicAddress: null, publicTrip: null }), kit: { publicKit: null }, adventures, numbers, kits });
   const unknown = await get('/adventures/never-was');
   expect(unknown.status).toBe(404);
-  expect(unknown.text).toContain('<title>Not found · Tibor Kotosz</title>');
+  expect(unknown.text).toContain(`<title>Not found · ${NAME}</title>`);
   expect(unknown.text).not.toContain('canonical');
   expect(dataIn(unknown.text).isMissing).toBe(true);
   const gear = await get('/gear/never-was');
@@ -176,7 +180,7 @@ it('says in the header what a kit is, and has all of it as a plain list', async 
   const { status, text } = await get('/gear/weekend-by-bike');
   expect(status).toBe(200);
   expect(asked).toContainEqual({ name: 'kit', variables: { slug: 'weekend-by-bike' } });
-  expect(text).toContain('<title>Weekend by bike · Tibor Kotosz</title>');
+  expect(text).toContain(`<title>Weekend by bike · ${NAME}</title>`);
   expect(text).toContain('<meta property="og:description" content="Two nights out." />');
   expect(text).toContain('<link rel="canonical" href="https://site.test/gear/weekend-by-bike" />');
   // its pictures are WebP, and a preview has to be something else
@@ -200,7 +204,7 @@ it('describes a kit without a text by what is in it', async () => {
 it('lists the kits, and has no such page without one', async () => {
   const { status, text } = await (await site({ kits, adventures, numbers })).get('/gear');
   expect(status).toBe(200);
-  expect(text).toContain('<title>Gear · Tibor Kotosz</title>');
+  expect(text).toContain(`<title>Gear · ${NAME}</title>`);
   expect(text).toContain('content="What I take along, and what it weighs: Weekend by bike, A day on foot."');
   expect(text).toContain('<h2><a href="/gear/a-day-on-foot">A day on foot</a></h2><p>1.32 kg +, 1 not weighed yet</p><p>Two nights out.</p>');
   const none = await site({ kits: { publicKits: [] }, adventures, numbers });
@@ -219,17 +223,17 @@ it('goes out with the general title when the API fails', async () => {
   const { get } = await site({});
   const home = await get('/');
   expect(home.status).toBe(200);
-  expect(home.text).toContain('<h1>Tibor Kotosz</h1>');
+  expect(home.text).toContain(`<h1>${NAME}</h1>`);
   expect(dataIn(home.text)).toEqual({ texts: WRITTEN });
   expect((await get('/map')).status).toBe(200);
   const adventure = await get('/adventures/owl-rock');
   expect(adventure.status).toBe(503);
   expect(adventure.headers['retry-after']).toBe('60');
-  expect(adventure.text).toContain('<title>Tibor Kotosz</title>');
+  expect(adventure.text).toContain(`<title>${NAME}</title>`);
   expect(dataIn(adventure.text)).toEqual({ texts: WRITTEN });
   const kit = await get('/gear/weekend-by-bike');
   expect([kit.status, kit.headers['retry-after']]).toEqual([503, '60']);
-  expect(kit.text).toContain('<title>Tibor Kotosz</title>');
+  expect(kit.text).toContain(`<title>${NAME}</title>`);
 });
 
 it('does not wait for an API that says nothing', async () => {

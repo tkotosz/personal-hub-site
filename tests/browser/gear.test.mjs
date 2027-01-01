@@ -1,6 +1,7 @@
 // The pages about gear: all kits, one with its bags on the photo, one with two versions, and a bike.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SITE } from '../../content/site.ts';
 import { APP, fits, open, PHONE, setUp, WIDE } from './app.mjs';
 
 setUp();
@@ -34,7 +35,7 @@ for (const [name, viewport] of [['narrow phone', { width: 360, height: 700 }], [
       const { page, status, requests } = await open(t, path, { viewport });
       assert.equal(status, 200, path);
       assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), heading);
-      assert.equal(await page.title(), `${title} · Tibor Kotosz`);
+      assert.equal(await page.title(), `${title} · ${SITE.name}`);
       await fits(page, path);
       // everything was in the page
       assert.equal(requests.filter((u) => u.pathname === '/graphql').length, 0);
@@ -216,7 +217,7 @@ test('all kits, and the bike with what it is packed for', async (t) => {
   await page.locator('.kind').getByRole('link', { name: 'Heron', exact: true }).click();
   await page.waitForURL('**/gear/the-heron');
   await page.goBack();
-  assert.equal(await page.title(), 'Weekend by bike · Tibor Kotosz');
+  assert.equal(await page.title(), `Weekend by bike · ${SITE.name}`);
 });
 
 test('every photo of a bike is shown once, with or without bags on it', async (t) => {

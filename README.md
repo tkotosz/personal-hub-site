@@ -13,7 +13,9 @@ Without Docker: `npm ci && npm run mock`. See `AGENTS.md` and `docs/architecture
 
 ## What to change for another owner
 
-The texts are in `content/`: name, intro, projects and about in `site.ts`, whose data it is in `sources.ts`. A text that is not written yet (`null`, or an empty list) is left out with its heading and its item in the menu. `public/manifest.webmanifest` has the name once more, `public/icons/` the icon.
+The texts are in `content/`: name, intro, projects and about in `site.ts`, whose data it is in `sources.ts`. A text that is not written yet (`null`, or an empty list) is left out with its heading and its item in the menu. `public/manifest.webmanifest` has the name once more (a test compares them), `public/icons/` the icon.
+
+A release publishes the image on Docker Hub: its name (`IMAGE`) and the user who signs in (`username`) are in `.github/workflows/release.yml`, and that user's access token is the repository's secret `DOCKERHUB_TOKEN`.
 
 ## The image
 

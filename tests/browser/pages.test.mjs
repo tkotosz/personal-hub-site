@@ -1,6 +1,7 @@
 // The other pages: the map with its list, a trip, a trail, sources, and addresses that lead nowhere or elsewhere.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SITE } from '../../content/site.ts';
 import { APP, fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE } from './app.mjs';
 
 setUp();
@@ -15,7 +16,7 @@ for (const [name, viewport] of [['small phone', SMALL], ['phone', PHONE], ['desk
       const { page, status } = await open(t, path, { viewport });
       assert.equal(status, 200, path);
       assert.equal(await h1(page).textContent(), title);
-      assert.equal(await page.title(), `${title} · Tibor Kotosz`);
+      assert.equal(await page.title(), `${title} · ${SITE.name}`);
       await fits(page, path);
       await page.context().close();
     }
@@ -231,7 +232,7 @@ test('the name and the text of an adventure stay from the first moment on', asyn
       },
     });
     await page.locator('.trail').waitFor();
-    assert.deepEqual(await page.evaluate(() => window.shown.map((s) => s.map((x) => x ?? undefined))), [[name, text, `${name} · Tibor Kotosz`]]);
+    assert.deepEqual(await page.evaluate(() => window.shown.map((s) => s.map((x) => x ?? undefined))), [[name, text, `${name} · ${SITE.name}`]]);
     assert.equal(await page.evaluate(() => window.openings.size), 1, 'the app draws the same as the server');
   }
 });
@@ -256,9 +257,9 @@ test('an unknown address says so and leads back', async (t) => {
     const { page, status } = await open(t, path, { mock });
     assert.equal(status, 404, path);
     assert.equal(await h1(page).textContent(), 'Not found');
-    assert.equal(await page.title(), 'Not found · Tibor Kotosz');
+    assert.equal(await page.title(), `Not found · ${SITE.name}`);
     await page.getByRole('link', { name: 'Go to the first page' }).click();
-    assert.equal(await h1(page).textContent(), 'Tibor Kotosz');
+    assert.equal(await h1(page).textContent(), SITE.name);
     await page.context().close();
   }
 });

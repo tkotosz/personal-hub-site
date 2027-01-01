@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
+import { SITE } from '../../content/site.ts';
 import { fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE } from './app.mjs';
 
 setUp();
@@ -47,7 +48,7 @@ test('the home page fits on the smallest phone', async (t) => {
 
 test('without JavaScript there is the name, the intro and the menu', async (t) => {
   const { page } = await open(t, '/', { javaScriptEnabled: false });
-  await page.getByRole('heading', { level: 1, name: 'Tibor Kotosz' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: SITE.name }).waitFor();
   await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Map' }).waitFor();
   await page.locator('.no-script').waitFor();
 });
@@ -63,7 +64,7 @@ test('the light data is in the page, and is not asked for again', async (t) => {
 
 test('a site with nothing on it yet', async (t) => {
   const { page, requests } = await open(t, '/', { mock: 'empty' });
-  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Tibor Kotosz');
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), SITE.name);
   await page.getByRole('contentinfo').waitFor();
   assert.deepEqual(await headings(page), []);
   assert.equal(await page.locator('.menu, .intro p, .site-map, .numbers').count(), 0);
@@ -137,10 +138,10 @@ test('an adventure on the map or in the list opens its page, and the way back re
   await label.click();
   await page.waitForURL('**/adventures/lantern-way');
   await page.getByRole('heading', { level: 1, name: 'The Lantern Way' }).waitFor();
-  assert.equal(await page.title(), 'The Lantern Way · Tibor Kotosz');
+  assert.equal(await page.title(), `The Lantern Way · ${SITE.name}`);
   await page.goBack();
-  await page.getByRole('heading', { level: 1, name: 'Tibor Kotosz' }).waitFor();
-  assert.equal(await page.title(), 'Tibor Kotosz');
+  await page.getByRole('heading', { level: 1, name: SITE.name }).waitFor();
+  assert.equal(await page.title(), SITE.name);
   await page.locator('.cover').first().click();
   await page.waitForURL('**/adventures/copper-kettle-way-2026');
 });
