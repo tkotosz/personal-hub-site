@@ -21,6 +21,9 @@ export function keep<Name extends OperationName>(name: Name, variables: Variable
   kept.set(keyOf(name, variables), { at: Date.now(), data });
 }
 
+/** An answer that is here already, without asking for it. */
+export const known = <Name extends OperationName>(name: Name, variables: Variables = NONE): Answers[Name] | undefined => kept.get(keyOf(name, variables))?.data as Answers[Name] | undefined;
+
 async function fetched(name: OperationName, variables: Variables): Promise<unknown> {
   const response = await fetch(`/graphql?${new URLSearchParams({ documentId: ids[name], variables: JSON.stringify(variables) })}`, {
     headers: { accept: 'application/graphql-response+json, application/json' },
@@ -49,8 +52,8 @@ export function useAsked<Name extends OperationName>(name: Name | null, variable
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (name === null || key === null || failed === key) return;
-    const known = kept.get(key);
-    if (known !== undefined && Date.now() - known.at < FRESH_MS) return;
+    const before = kept.get(key);
+    if (before !== undefined && Date.now() - before.at < FRESH_MS) return;
     let isGone = false;
     ask(name, variables).then(
       () => { if (!isGone) redraw(); },
@@ -60,8 +63,8 @@ export function useAsked<Name extends OperationName>(name: Name | null, variable
     // the variables are in the key
   }, [name, key, failed]);
 
-  const known = key === null ? undefined : kept.get(key);
-  if (known !== undefined) return { state: 'here', data: known.data as Answers[Name] };
+  const here = key === null ? undefined : kept.get(key);
+  if (here !== undefined) return { state: 'here', data: here.data as Answers[Name] };
   if (key !== null && failed === key) return { state: 'failed', retry: () => setFailed(null) };
   return { state: 'waiting' };
 }

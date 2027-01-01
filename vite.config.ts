@@ -21,6 +21,7 @@ const operationIds = (): Plugin => {
 export default defineConfig({
   plugins: [react(), operationIds()],
   // A small picture inside a file would need a looser security policy; here none is worth it.
-  build: { assetsInlineLimit: 0 },
+  // MapLibre is as large as it is, and only loaded with the map: no warning for it.
+  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
   test: { include: ['{src,shared,server,tests,mock}/**/*.test.{ts,tsx}'] },
 });

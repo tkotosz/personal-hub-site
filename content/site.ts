@@ -4,8 +4,8 @@ export const SITE = {
   // TODO(owner): one sentence below the name.
   intro: 'My adventures and my projects, in one place.',
   github: 'https://github.com/tkotosz',
-  /** The map's background: the only address besides our own that a page asks anything from. */
-  mapStyle: 'https://tiles.openfreemap.org/styles/dark',
+  /** Where the map has its background from, as the kit says: the only address besides our own that a page may ask anything from. */
+  mapTiles: 'https://tiles.openfreemap.org',
 };
 
 // TODO(owner): the projects to show, the most important one first.

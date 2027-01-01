@@ -57,22 +57,24 @@ export function mockData(origin: string) {
   });
   const outing = (number: number, date: string, name: string, km: number, hours: number, climb: number | null, stages: number[], more: Partial<Outing> = {}): Outing =>
     ({ number, day: date, name, sport: 'hiking', distanceMeters: km * 1000, durationSeconds: hours * 3600, elevationGainMeters: climb, note: null, stages, onTrailMeters: km * 940, towns: [], summits: [], photos: [], ...more });
-  const trail = (slug: string, name: string, kind: Trail['kind'], text: string | null, officialMeters: number | null, cover: Photo | null, stages: TrailStage[], stamps: [string, number, number, string | null][], outings: Outing[]): Trail => {
+  /** Where a stage begins: how far along the trail stamps and photos are is measured from its start. */
+  const startOf = (stages: TrailStage[], number: number) => stages.reduce((sum, s) => sum + (s.number < number ? s.distanceMeters : 0), 0);
+  const trail = (slug: string, name: string, kind: Trail['kind'], text: string | null, source: Trail['source'], officialMeters: number | null, cover: Photo | null, stages: TrailStage[], stamps: [string, number, number, string | null][], outings: Outing[]): Trail => {
     const doneMeters = stages.reduce((sum, s) => sum + s.doneParts.reduce((part, p) => part + (p.to - p.from) * 100, 0), 0);
     return {
-      slug, name, kind, text, officialMeters, cover, stages, outings, doneMeters, distanceMeters: stages.reduce((sum, s) => sum + s.distanceMeters, 0),
+      slug, name, kind, text, source, officialMeters, cover, stages, outings, doneMeters, distanceMeters: stages.reduce((sum, s) => sum + s.distanceMeters, 0),
       state: stages.every((s) => s.isDone) ? 'FINISHED' : doneMeters > 0 ? 'ONGOING' : 'PLANNED',
       stamps: stamps.map(([stamp, number, share, passedOn]) => {
         const index = Math.round(share * (stages[number - 1].heights.length - 1));
         const [latitude, longitude] = way(...ends(number), stages[number - 1].heights.length - 1)[index];
-        return { name: stamp, stage: number, alongMeters: index * 100, passedOn, latitude, longitude };
+        return { name: stamp, stage: number, alongMeters: startOf(stages, number) + index * 100, passedOn, latitude, longitude };
       }),
     };
   };
   const LANTERN_STOPS = [MILL, GEESE, FERN, QUINCE, HILL, COPPER, SEA];
   const ends = (number: number): [Place, Place] => [LANTERN_STOPS[number - 1], LANTERN_STOPS[number]];
 
-  const lantern = trail('lantern-way', 'The Lantern Way', 'TRAIL_ON_FOOT', 'From the old mill to the sea, a few days every year.', 128_000, photo('lantern-cover'), [
+  const lantern = trail('lantern-way', 'The Lantern Way', 'TRAIL_ON_FOOT', 'From the old mill to the sea, a few days every year.', { name: 'Friends of the Lantern Way', url: 'https://lanterns.example.com/' }, 128_000, photo('lantern-cover'), [
     stage(1, 'Old Mill – Three Geese', 18, 420, MILL, GEESE, [210, 320, 90], [0, 1]),
     stage(2, 'Three Geese – Fernhollow', 22, 610, GEESE, FERN, [320, 380, 160], [0, 1]),
     stage(3, 'Fernhollow – Quince', 15, 280, FERN, QUINCE, [380, 410, 60], [0, 1]),
@@ -83,18 +85,18 @@ export function mockData(origin: string) {
     ['The old mill', 1, 0, '2025-09-14'], ['Bakery', 1, 0.5, '2025-09-14'], ['Three Geese', 1, 1, '2025-10-04'], ['Lookout tower', 2, 0.6, '2026-03-08'], ['Fernhollow', 3, 0, '2026-03-08'],
     ['Quince', 4, 0, '2026-03-08'], ['Fog Hut', 4, 0.7, null], ['Kettle Hill', 5, 0, null], ['Copperton', 6, 0, null], ['Lighthouse', 6, 1, null],
   ], [
-    outing(1, '2025-09-14', 'First steps', 10.4, 3, 260, [1], { photos: [{ photo: photo('l1a'), stage: 1, alongMeters: 4200 }] }),
+    outing(1, '2025-09-14', 'First steps', 10.4, 3, 260, [1], { photos: [{ photo: photo('l1a', null, [45.13, 5.24]), stage: 1, alongMeters: 4200 }] }),
     outing(2, '2025-10-04', 'On from the bakery', 14.9, 4, 240, [1], { sport: 'walking', towns: towns('Three Geese') }),
     outing(3, '2026-03-08', 'Two stages in a day', 38.1, 11, 905, [2, 3], {
       note: 'Up before the owls. The last hour was in the dark, and nobody minded.', towns: towns('Fernhollow', 'Quince'), summits: [summit('Owl Rock', 548, FERN)],
-      photos: [{ photo: photo('l3a', 'Owl Rock'), stage: 2, alongMeters: 9000 }, { photo: photo('l3b', null, null, true), stage: 3, alongMeters: 2100 }],
+      photos: [{ photo: photo('l3a', 'Owl Rock', [45.26, 5.46]), stage: 2, alongMeters: 27_000 }, { photo: photo('l3b', null, [45.33, 5.6], true), stage: 3, alongMeters: 42_100 }],
     }),
-    outing(4, '2026-04-18', 'Into the fog', 19.8, 5, null, [4], { photos: [{ photo: photo('l4a'), stage: 4, alongMeters: 6100 }] }),
+    outing(4, '2026-04-18', 'Into the fog', 19.8, 5, null, [4], { photos: [{ photo: photo('l4a', null, [45.39, 5.81]), stage: 4, alongMeters: 61_100 }] }),
   ]);
-  const goose = trail('goose-round', 'The Goose Round', 'TRAIL_BY_BIKE', null, null, null, [
+  const goose = trail('goose-round', 'The Goose Round', 'TRAIL_BY_BIKE', null, { name: 'Goose Trails', url: 'https://geese.example.com/trails/round' }, null, null, [
     stage(1, 'Reedwick – Dunes', 38, 210, REED, DUNE, [8, 5, 60]), stage(2, 'Dunes – Harbor of Lanterns', 55, 480, DUNE, SEA, [5, 5, 240]),
   ], [], []);
-  const duck = trail('duck-round', 'The Duck Round', 'TRAIL_BY_BIKE', 'Around three ponds before lunch.', null, photo('duck-cover', null, null, true), [
+  const duck = trail('duck-round', 'The Duck Round', 'TRAIL_BY_BIKE', 'Around three ponds before lunch.', { name: 'The Duck Society', url: 'https://ducks.example.com/' }, null, photo('duck-cover', null, null, true), [
     stage(1, 'Old Mill – Heron Coast', 45, 300, MILL, HERON, [210, 4, 60], [0, 1]), stage(2, 'Heron Coast – Old Mill', 48, 420, HERON, MILL, [4, 210, 90], [0, 1]),
   ], [], [outing(1, '2024-06-08', 'All of it at once', 96, 7, 760, [1, 2], { sport: 'cycling' })]);
 

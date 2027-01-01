@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { ABOUT, PROJECTS, SITE } from '../../content/site.ts';
+import type { Adventure } from '../../shared/answers.ts';
+import { colorsOf } from '../../shared/colors.ts';
 import { adventurePath, numbersShown, partsOf } from '../../shared/pages.ts';
 import { useAsked } from '../api.ts';
 import { Footer } from '../Footer.tsx';
+import { isFirstFlight, rememberFlight } from '../home/flight.ts';
 import { TrailCard } from '../home/TrailCard.tsx';
+import type { CardLight } from '../home/light.ts';
 import { Cover, UnderWay } from '../home/TripCards.tsx';
-import { colorsOf } from '../map/adventures.ts';
 import { SiteMap } from '../map/SiteMap.tsx';
 import type { Room } from '../map/types.ts';
 import { Menu } from '../Menu.tsx';
@@ -13,11 +16,11 @@ import { Problem } from '../Problem.tsx';
 import { Link, navigate, useTitle } from '../router.tsx';
 import { useMapData } from '../useMapData.ts';
 
-/** The name and the intro lie over the map: beside them on wide screens, above them on a phone. */
+/** The name and the intro lie over the map: beside them on wide screens, above them on a phone. A low window has less room to give. */
 const room = (width: number, height: number): Room =>
   width >= 820
-    ? { top: 100, right: Math.max(60, (width - 1180) / 2), bottom: 120, left: Math.min(width * 0.4, 620) }
-    : { top: 90, right: 26, bottom: Math.min(300, height * 0.5), left: 26 };
+    ? { top: Math.min(120, height * 0.3), right: Math.max(60, (width - 1180) / 2), bottom: Math.min(230, height * 0.3), left: Math.min(width * 0.4, 620) }
+    : { top: Math.min(114, height * 0.3), right: 26, bottom: Math.min(300, height * 0.5), left: 26 };
 
 /** A part is here only when it has something in it. The menu and the intro are the same as the server's (server/html.ts). */
 export function Home() {
@@ -28,6 +31,8 @@ export function Home() {
   const parts = partsOf(adventures, numbers);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers);
+  const [isFlight] = useState(isFirstFlight);
+  /** The adventure the mouse or the focus is on, on the map or in its card: both light up. */
   const [lit, setLit] = useState<string | null>(null);
 
   const colors = colorsOf(adventures ?? []);
@@ -35,12 +40,14 @@ export function Home() {
   const finished = (adventures ?? []).filter((a) => a.state === 'FINISHED');
   /** All strips have one scale, so that a high trail looks higher. */
   const top = Math.max(...going.flatMap((a) => a.trail?.heights ?? []), 0);
+  const lightOf = ({ slug }: Adventure): CardLight => ({ color: colors.get(slug)!, isLit: lit === slug, onLight: (isOn) => setLit(isOn ? slug : null) });
 
   return (
     <>
       <header className={parts.map ? 'hero' : 'hero is-bare'}>
         {parts.map && (
-          <SiteMap label="Map of everywhere I have been, with my adventures" {...map} room={room} lit={lit} onLight={setLit} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
+          <SiteMap label="Map of everywhere I have been, with my adventures" {...map} room={room} isFixed fliesIn={isFlight} onArrived={rememberFlight}
+            lit={lit} onLight={setLit} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
         )}
         <Menu parts={parts} path="/" />
         <div className="intro" id="content">
@@ -59,16 +66,16 @@ export function Home() {
           <div id="adventures">
             {going.length > 0 && (
               <section>
-                <h2>Under way</h2>
+                <h2 className="unseen">Under way</h2>
                 {going.map((a) => (a.trail === null
-                  ? <UnderWay key={a.slug} adventure={a} color={colors.get(a.slug)!} />
-                  : <TrailCard key={a.slug} adventure={a} trail={a.trail} color={colors.get(a.slug)!} top={top} />))}
+                  ? <UnderWay key={a.slug} adventure={a} {...lightOf(a)} />
+                  : <TrailCard key={a.slug} adventure={a} trail={a.trail} top={top} {...lightOf(a)} />))}
               </section>
             )}
             {finished.length > 0 && (
               <section>
                 <h2>Finished</h2>
-                <ul className="covers">{finished.map((a) => <Cover key={a.slug} adventure={a} color={colors.get(a.slug)!} />)}</ul>
+                <ul className="covers">{finished.map((a) => <Cover key={a.slug} adventure={a} {...lightOf(a)} />)}</ul>
               </section>
             )}
           </div>

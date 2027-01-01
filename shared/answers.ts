@@ -98,6 +98,7 @@ export type TrailStage = {
   route: string;
   heights: number[];
 };
+/** `alongMeters`: from the trail's start. */
 export type Stamp = { name: string; stage: number; alongMeters: number; passedOn: string | null } & Position;
 export type Outing = {
   number: number;
@@ -114,12 +115,14 @@ export type Outing = {
   summits: Summit[];
   photos: { photo: Photo; stage: number | null; alongMeters: number | null }[];
 };
+export type TrailSource = { name: string; url: string };
 export type Trail = {
   slug: string;
   kind: AdventureKind;
   state: AdventureState;
   name: string;
   text: string | null;
+  source: TrailSource;
   distanceMeters: number;
   officialMeters: number | null;
   doneMeters: number;

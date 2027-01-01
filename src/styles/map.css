@@ -1,4 +1,14 @@
-/* The plain map, and the page around whichever map there is. */
+/* Whichever map there is, and the page around it. */
+.site-map { position: relative; width: 100%; height: 100%; background: #05070b; }
+.site-map > div { position: absolute; inset: 0; transition: opacity 0.7s; }
+/* most visits see only the one map: the lines show themselves when it takes its time */
+.site-map.is-waiting > .lines { animation: late 0.6s 1.2s both; }
+@keyframes late { from { opacity: 0; } }
+.site-map.is-ready > .lines, .site-map.is-waiting > .live-map { opacity: 0; }
+.live-map-box { width: 100%; height: 100%; }
+/* over the shade of the home page, where the map's own parts are, too */
+.live-map .maplibregl-ctrl-bottom-right { z-index: 3; }
+
 .lines-map { position: relative; width: 100%; height: 100%; overflow: hidden; background: #05070b; }
 .lines-map svg { display: block; }
 .lines-map path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -19,7 +29,7 @@
 .map-credit { position: absolute; z-index: 3; right: 0; bottom: 0; padding: 2px 8px; background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
 
 .map-page { position: relative; height: 100svh; overflow: hidden; }
-.map-page > .lines-map { position: absolute; inset: 0; }
+.map-page > .site-map { position: absolute; inset: 0; }
 .map-list { position: absolute; z-index: 2; left: 20px; top: 20px; bottom: 20px; width: 380px; padding: 22px; overflow-y: auto; border-radius: 20px; background: #0e0f11e6; border: 1px solid var(--line); }
 .map-list h1 { font-size: 30px; }
 .map-handle { display: none; }
@@ -31,7 +41,7 @@
 .map-adventures a::before { content: ''; width: 16px; height: 4px; border-radius: 9px; background: var(--c); }
 .map-adventures small, .map-places small, .map-list summary small { font-size: 14.5px; font-weight: 400; color: var(--muted); }
 .map-adventures small { margin-left: auto; }
-.map-adventures a:hover, .map-places button:hover { background: #ffffff10; }
+.map-adventures :is(.is-lit, :hover) > a, .map-places button:hover { background: #ffffff10; }
 .map-list details { margin-top: 16px; }
 .map-list summary { cursor: pointer; font-weight: 650; }
 .map-places { margin-top: 6px; }
@@ -45,4 +55,9 @@
   .map-handle { position: absolute; top: 0; left: 50%; display: block; width: 90px; height: 26px; padding: 0; border: 0; background: none; font-size: 0; transform: translateX(-50%); }
   .map-handle::before { content: ''; display: block; width: 44px; height: 4px; margin: 0 auto; border-radius: 9px; background: #ffffff40; }
   .map-page .map-credit { top: 62px; bottom: auto; }
+  .map-page .maplibregl-ctrl-bottom-right { bottom: 45svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-map > div { transition: none; }
+  .site-map.is-waiting > .lines { animation: none; }
 }

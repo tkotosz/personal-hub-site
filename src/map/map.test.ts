@@ -1,17 +1,9 @@
 import { expect, it } from 'vitest';
 import type { Adventure } from '../../shared/answers.ts';
-import { encoded } from '../../mock/world.ts';
-import { colorsOf, noteOf } from './adventures.ts';
+import { noteOf } from './adventures.ts';
 import { boxOf, fitted, pathOf } from './flat.ts';
 import { placed, widthOf } from './labels.ts';
-import { decoded } from './polyline.ts';
-
-it('reads lines with 5 and with 4 decimals', () => {
-  // the example of the format's own description
-  expect(decoded('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
-  expect(decoded(encoded([[45.1234, -5.5], [-1.5, 6.0001]], 4), 4)).toEqual([[-5.5, 45.1234], [6.0001, -1.5]]);
-  expect(decoded('')).toEqual([]);
-});
+import { wholeOf } from './whole.ts';
 
 it('puts what it shows into the free part of the window', () => {
   const box = boxOf([[[5, 45], [7, 46]]])!;
@@ -39,13 +31,15 @@ it('puts no name over another, and leaves out one without a place', () => {
 
 const adventure = (slug: string, from: string | null, more: Partial<Adventure> = {}) => ({ slug, from, to: from, state: 'FINISHED', trail: null, ...more }) as Adventure;
 
-it('keeps the color of an adventure when others come', () => {
-  const [old, late] = [adventure('old', '2025-01-01'), adventure('late', '2026-01-01')];
-  const before = colorsOf([late, old]);
-  const after = colorsOf([adventure('new', '2026-06-01'), adventure('planned', null), late, old]);
-  expect(after.get('old')).toBe(before.get('old'));
-  expect(after.get('late')).toBe(before.get('late'));
-  expect(new Set(after.values()).size).toBe(4);
+it('shows the adventures, and everything else only without any', () => {
+  const countries = [{ name: 'Lanternland', strength: 3, rings: [[[5, 45], [6, 46]]] as [number, number][][] }];
+  const routes: [number, number][][] = [[[7, 47]]];
+  const one = { id: 'a', name: 'A', note: '', color: '#fff', done: [[[1, 2]]] as [number, number][][], ahead: [[[3, 4]]] as [number, number][][] };
+  expect(wholeOf({ adventures: [one], countries, routes }).points).toEqual([[1, 2], [3, 4]]);
+  expect(wholeOf({ adventures: [], countries, routes }).points).toEqual([[5, 45], [6, 46], [7, 47]]);
+  // what comes later changes the view only when it is what the map is about
+  expect(wholeOf({ adventures: [one] }).key).toBe(wholeOf({ adventures: [one], countries, routes }).key);
+  expect(wholeOf({ adventures: [] }).key).not.toBe(wholeOf({ adventures: [], countries }).key);
 });
 
 it('says how far an adventure is', () => {

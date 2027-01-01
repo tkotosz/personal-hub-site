@@ -6,6 +6,10 @@ query Trail($slug: String!) {
     state
     name
     text
+    source {
+      name
+      url
+    }
     distanceMeters
     officialMeters
     doneMeters

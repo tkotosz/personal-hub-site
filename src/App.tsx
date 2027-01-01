@@ -22,6 +22,6 @@ export function App({ missing, first }: { missing: string | null; first: PageDat
   if (page.name === 'home') return <Home />;
   if (page.name === 'map') return <MapPage />;
   if (page.name === 'sources') return <Sources parts={parts} path={path} />;
-  if (page.name === 'adventure') return <AdventurePage key={page.slug} slug={page.slug} parts={parts} path={path} opening={first.address?.slug === page.slug ? first.opening : undefined} />;
+  if (page.name === 'adventure') return <AdventurePage key={page.slug} slug={page.slug} parts={parts} path={path} first={first.address?.slug === page.slug ? first.opening : undefined} />;
   return <NotFound parts={parts} path={path} />;
 }

@@ -1,36 +1,37 @@
 import { useId, type CSSProperties } from 'react';
 import { adventurePath } from '../../shared/pages.ts';
 import type { Adventure, TrailProgress } from '../../shared/answers.ts';
-import { count, dayText, kilometers, percentDone } from '../kit.ts';
+import { count, kilometers, percent, spanOf } from '../../shared/words.ts';
 import { Photo } from '../Photo.tsx';
 import { Link } from '../router.tsx';
+import { lightProps, type CardLight } from './light.ts';
 import { doneRanges, heightsPath } from './strip.ts';
 import { useSeen } from './useSeen.ts';
 
 /** A trail that is not finished: its own heights from one edge of the window to the other, filled as far as it is done. */
-export function TrailCard({ adventure: a, trail, color, top }: { adventure: Adventure; trail: TrailProgress; color: string; top: number }) {
+export function TrailCard({ adventure: a, trail, top, color, isLit, onLight }: { adventure: Adventure; trail: TrailProgress; top: number } & CardLight) {
   const { next, lastOuting, stages, stampCount, passedStampCount } = trail;
   return (
-    <article className="trail" style={{ '--c': color } as CSSProperties}>
-      <div className="trail-top">
+    <article className={isLit ? 'progress is-lit' : 'progress'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
+      <div className="progress-top">
         <div>
           <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
           {a.text !== null && <p>{a.text.split('\n')[0]}</p>}
         </div>
-        <b className="trail-percent num">{percentDone(a.doneMeters, a.distanceMeters)}%</b>
+        <b className="progress-percent num">{percent(a.doneMeters, a.distanceMeters)}</b>
       </div>
       <Strip adventure={a} trail={trail} top={top} />
-      <div className="trail-under num">
+      <div className="progress-under num">
         <div>
-          <b>{count(a.doneMeters / 1000)} of {kilometers(trail.officialMeters ?? a.distanceMeters)}</b>
+          <b>{count(a.doneMeters / 1000)} of {kilometers(a.distanceMeters)}</b>
           <small>
             {trail.doneStageCount} of {stages.length} stages{stampCount > 0 && `, ${passedStampCount} of ${stampCount} stamping points passed`}
           </small>
         </div>
         {lastOuting !== null && (
-          <div className="trail-last">
+          <div className="progress-last">
             {lastOuting.picture !== null && <Photo picture={lastOuting.picture} sizes="84px" />}
-            <div><small>Last time, {dayText(lastOuting.day)}</small><b>{lastOuting.name}</b></div>
+            <div><small>Last time, {spanOf(lastOuting.day, lastOuting.day)}</small><b>{lastOuting.name}</b></div>
           </div>
         )}
         {next !== null && (

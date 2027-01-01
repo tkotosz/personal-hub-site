@@ -3,6 +3,7 @@ import { Link } from '../router.tsx';
 import { boxOf, fitted, flat, pathOf, type Place } from './flat.ts';
 import { placed, type Spot } from './labels.ts';
 import type { Coordinate, MapAdventure, MapProps, Shape } from './types.ts';
+import { wholeOf } from './whole.ts';
 
 /**
  * The map without a background: everything as plain lines in an SVG. It is what a browser without WebGL gets, and what is there
@@ -22,18 +23,14 @@ export default function LinesMap({ label, adventures, lit, onLight, hrefOf, onOp
 
   const drawn = useMemo(() => adventures.map((a) => ({ ...a, donePath: pathOf(a.done), aheadPath: pathOf(a.ahead), box: boxOf([...a.done, ...a.ahead]) })), [adventures]);
   const faint = useMemo(() => pathOf(routes), [routes]);
-  // The adventures are what it is about; without any, everything there is.
-  const whole = useMemo(
-    () => boxOf(adventures.flatMap((a) => [...a.done, ...a.ahead])) ?? boxOf([...countries.flatMap((c) => c.rings), ...routes]),
-    [adventures, countries, routes],
-  );
+  const whole = useMemo(() => boxOf([wholeOf({ adventures, countries, routes }).points]), [adventures, countries, routes]);
   const box = useMemo(() => (focus === null ? whole : boxOf([focus.points])), [focus?.key, whole]);
   // a phone has only room for the names
   const isNarrow = width < 820;
   const free = room(width, height);
   const place = box === null || width === 0 ? null : fitted(box, width, height, free);
   const names = place === null || focus !== null ? new Map<string, Spot>() : placed(
-    drawn.flatMap((a) => (a.box === null || a.name === '' ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
+    drawn.flatMap((a) => (a.box === null ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
     { left: free.left * 0.5, top: free.top * 0.7, right: width - free.right * 0.3, bottom: height - free.bottom * 0.6 },
   );
   const styleOf = (id: string) => ({ opacity: lit === null || lit === id ? undefined : 0.25 });
@@ -52,7 +49,7 @@ export default function LinesMap({ label, adventures, lit, onLight, hrefOf, onOp
                 <path className="glow" d={a.donePath} />
                 <path className="ahead" d={a.aheadPath} />
                 <path className="done" d={a.donePath} />
-                {a.name !== '' && <path className="touch" d={a.donePath + a.aheadPath} onClick={() => onOpen(a.id)} onPointerEnter={() => onLight(a.id)} onPointerLeave={() => onLight(null)} />}
+                <path className="touch" d={a.donePath + a.aheadPath} onClick={() => onOpen(a.id)} onPointerEnter={() => onLight(a.id)} onPointerLeave={() => onLight(null)} />
               </g>
             ))}
           </g>

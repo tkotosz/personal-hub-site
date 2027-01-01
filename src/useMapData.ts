@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Adventure, Numbers } from '../shared/answers.ts';
 import { useAsked } from './api.ts';
-import { decoded } from './kit.ts';
+import { decoded4 } from './kit.ts';
 import { onMap, shapesOf } from './map/adventures.ts';
 
 /** Only after the page is drawn: the map is the last thing to wait for. */
@@ -24,6 +24,6 @@ export function useMapData(adventures: Adventure[] | undefined, numbers: Numbers
   return {
     adventures: useMemo(() => onMap(adventures ?? []), [adventures]),
     countries: useMemo(() => shapesOf(countries ?? []), [countries]),
-    routes: useMemo(() => (routes ?? []).map((l) => decoded(l, 4)), [routes]),
+    routes: useMemo(() => (routes ?? []).map((l) => decoded4(l)), [routes]),
   };
 }

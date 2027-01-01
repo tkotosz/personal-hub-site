@@ -3,24 +3,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { fits, open, PHONE, setUp, WIDE } from './app.mjs';
+import { fits, mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 
 setUp();
+/** MapLibre and its worker. */
+const mapFiles = (requests) => requests.map((u) => u.pathname).filter((p) => /LiveMap|maplibre/.test(p));
 const headings = (page) => page.locator('h2, h3').allTextContents();
 
 for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
   test(`every part on a ${name}`, async (t) => {
-    const { page } = await open(t, '/', { viewport });
+    const { page } = await open(t, '/', { viewport, reducedMotion: 'reduce' });
+    await mapThere(page);
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
       'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round', 'Projects', 'Personal Hub', 'This site', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
-    assert.equal(await map.locator('[data-adventure]').count(), 5);
-    assert.equal(await map.locator('.country').count(), 3);
-    assert.equal(await map.locator('.ways').count(), 1);
-    const lantern = page.locator('.trail').first();
-    for (const text of ['51%', '65 of 128 km', '3 of 6 stages, 6 of 10 stamping points passed', 'Last time, 18 April 2026', 'Next, stage 4']) await lantern.getByText(text).waitFor();
+    await map.locator('.adventure-label:visible').first().waitFor();
+    assert.equal(await map.locator('.adventure-label').count(), 5);
+    // the first adventure looks in below the map
+    assert.ok((await page.locator('#adventures').boundingBox()).y < viewport.height);
+    const lantern = page.locator('.progress').first();
+    for (const text of ['52%', '65 of 125 km', '3 of 6 stages, 6 of 10 stamping points passed', 'Last time, 18 April 2026', 'Next, stage 4']) await lantern.getByText(text).waitFor();
     await page.getByText('1 to 5 May 2026', { exact: true }).waitFor();
   });
 
@@ -53,17 +57,19 @@ test('the light data is in the page, and is not asked for again', async (t) => {
 });
 
 test('a site with nothing on it yet', async (t) => {
-  const { page } = await open(t, '/', { mock: 'empty' });
+  const { page, requests } = await open(t, '/', { mock: 'empty' });
   assert.deepEqual(await headings(page), ['Projects', 'Personal Hub', 'This site', 'About']);
   assert.deepEqual(await page.locator('.menu a').allTextContents(), ['Projects', 'About']);
-  assert.equal(await page.locator('.lines-map, .numbers').count(), 0);
+  assert.equal(await page.locator('.site-map, .numbers').count(), 0);
+  assert.deepEqual(mapFiles(requests), []);
 });
 
 test('a site with one adventure', async (t) => {
-  const { page } = await open(t, '/', { mock: 'one', viewport: WIDE });
+  const { page } = await open(t, '/', { mock: 'one', viewport: WIDE, reducedMotion: 'reduce' });
   assert.deepEqual((await headings(page)).slice(0, 2), ['Finished', 'The Copper Kettle Way']);
-  assert.equal(await page.locator('.map-name').count(), 1);
-  assert.equal(await page.locator('.numbers, .country').count(), 0);
+  await page.locator('.adventure-label', { hasText: 'The Copper Kettle Way' }).waitFor();
+  assert.equal(await page.locator('.adventure-label').count(), 1);
+  assert.equal(await page.locator('.numbers').count(), 0);
 });
 
 test('without an answer the rest stays, and it can be tried again', async (t) => {
@@ -76,12 +82,51 @@ test('without an answer the rest stays, and it can be tried again', async (t) =>
   assert.equal(await page.getByRole('alert').count(), 0);
 });
 
-test('an adventure on the map or in the list opens its page, and the way back returns', async (t) => {
+test('the map flies in from the globe on the first visit only', async (t) => {
   const { page } = await open(t, '/', { viewport: WIDE });
-  const pin = page.locator('.map-name', { hasText: 'The Lantern Way' });
-  await pin.hover();
-  assert.equal(await page.locator('[data-adventure="duck-round"]').evaluate((e) => e.style.opacity), '0.25');
-  await pin.click();
+  const label = page.locator('.adventure-label:visible').first();
+  await mapThere(page);
+  assert.equal(await label.count(), 0, 'no names on the way');
+  await label.waitFor({ timeout: 20_000 });
+  const start = Date.now();
+  await page.reload();
+  await label.waitFor();
+  assert.ok(Date.now() - start < 5000, 'no flight of 5 seconds the second time');
+
+  const calm = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
+  await calm.page.locator('.adventure-label:visible').first().waitFor();
+  assert.equal(await calm.page.evaluate(() => localStorage.length), 0, 'who wants no motion has not seen it yet');
+});
+
+test('on a phone held sideways the map still has room for the adventures', async (t) => {
+  const warnings = [];
+  const { page } = await open(t, '/', { viewport: { width: 844, height: 390 }, reducedMotion: 'reduce', before: async (page) => { page.on('console', (m) => warnings.push(m.text())); } });
+  await mapThere(page);
+  assert.deepEqual(warnings.filter((text) => text.includes('cannot fit')), []);
+});
+
+test('a card and its line on the map light up together', async (t) => {
+  const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
+  await mapThere(page);
+  const label = page.locator('.adventure-label', { hasText: 'The Duck Round' });
+  const card = page.locator('.cover', { hasText: 'The Duck Round' });
+  await label.hover();
+  await page.locator('.cover.is-lit', { hasText: 'The Duck Round' }).waitFor();
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => document.querySelector('.is-lit') === null);
+  await card.hover();
+  await page.locator('.adventure-label.on', { hasText: 'The Duck Round' }).waitFor({ state: 'attached' });
+  await page.locator('.progress', { hasText: 'The Lantern Way' }).getByRole('link').focus();
+  await page.mouse.move(5, 5);
+  await page.locator('.adventure-label.on', { hasText: 'The Lantern Way' }).waitFor({ state: 'attached' });
+});
+
+test('an adventure on the map or in the list opens its page, and the way back returns', async (t) => {
+  const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
+  await mapThere(page);
+  const label = page.getByRole('link', { name: 'The Lantern Way 52%' });
+  assert.equal(await label.getAttribute('href'), '/adventures/lantern-way');
+  await label.click();
   await page.waitForURL('**/adventures/lantern-way');
   await page.getByRole('heading', { level: 1, name: 'The Lantern Way' }).waitFor();
   assert.equal(await page.title(), 'The Lantern Way · Tibor Kotosz');
@@ -90,6 +135,43 @@ test('an adventure on the map or in the list opens its page, and the way back re
   assert.equal(await page.title(), 'Tibor Kotosz');
   await page.locator('.cover').first().click();
   await page.waitForURL('**/adventures/copper-kettle-way-2026');
+});
+
+for (const [why, options, prepare] of [
+  ['without WebGL', { hasWebGl: false }],
+  ['while it has not loaded', { until: 'load' }, (page) => slow(page, '**/assets/LiveMap-*.js', 60_000)],
+  ['when its file is gone', { expected: /dynamically imported module/ }, (page) => page.route('**/assets/LiveMap-*.js', (route) => route.fulfill({ status: 404, body: 'Not found' }))],
+  ['when its background is down', { expected: /tiles\.openfreemap\.org/ }, (page) => page.route('https://tiles.openfreemap.org/**', (route) => route.fulfill({ status: 503, body: '' }))],
+]) {
+  test(`the map is plain lines ${why}`, async (t) => {
+    const { page, requests } = await open(t, '/', { viewport: WIDE, ...options, before: prepare });
+    const map = page.locator('.lines-map');
+    await map.locator('.country').first().waitFor({ state: 'attached' });
+    assert.equal(await map.locator('[data-adventure]').count(), 5);
+    assert.equal(await map.locator('.ways').count(), 1);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines')).opacity === '1');
+    assert.equal(await page.locator('.live-map').count(), 0);
+    if (options.hasWebGl === false) assert.deepEqual(mapFiles(requests), [], 'nothing is loaded that can not be shown');
+    const pin = map.getByRole('link', { name: 'The Lantern Way' });
+    await pin.hover();
+    assert.equal(await map.locator('[data-adventure="duck-round"]').evaluate((e) => e.style.opacity), '0.25');
+    await pin.click();
+    await page.waitForURL('**/adventures/lantern-way');
+  });
+}
+
+test('a part of the page that the menu leads to is led to again after scrolling away', async (t) => {
+  const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
+  const isThere = () => page.waitForFunction(() => Math.abs(document.getElementById('adventures').getBoundingClientRect().top - 40) < 2);
+  const item = page.getByRole('link', { name: 'Adventures', exact: true });
+  await item.click();
+  await isThere();
+  const steps = await page.evaluate(() => history.length);
+  await page.mouse.wheel(0, -5000);
+  await page.waitForFunction(() => scrollY === 0);
+  await item.click();
+  await isThere();
+  assert.equal(await page.evaluate(() => history.length), steps, 'the way back does not go through it twice');
 });
 
 test('by keyboard: past the menu, along it, and with the name of a new page', async (t) => {
@@ -120,5 +202,6 @@ test('the first download stays small', () => {
   assert.ok(files.length >= 2);
   const size = (end) => files.filter((f) => f.endsWith(end)).reduce((sum, f) => sum + gzipSync(readFileSync(`dist${f}`)).length, 0) / 1024;
   assert.ok(size('.js') < 90, `the first JavaScript is ${size('.js').toFixed(1)} KB`);
+  assert.ok(!files.some((f) => readFileSync(`dist${f}`, 'utf8').includes('cooperativeGestures')), 'MapLibre comes only with a map');
   assert.ok(size('.css') < 10, `the first styles are ${size('.css').toFixed(1)} KB`);
 });

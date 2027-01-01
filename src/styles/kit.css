@@ -1,0 +1,20 @@
+/* What the site changes of the kit's parts; loaded after the kit's own styles (src/kit/styles.ts). */
+
+/* names on the map, for which MapLibre has a font of its own */
+.maplibregl-map { font-family: inherit; }
+/* the map's credit, which MapLibre has in white */
+.maplibregl-map .maplibregl-ctrl-attrib, .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
+.maplibregl-map .maplibregl-ctrl-attrib a { color: var(--muted); }
+.maplibregl-map .maplibregl-ctrl-attrib-button { filter: invert(0.75); background-color: transparent; }
+
+/* the menu over an adventure: where it is before the view has loaded (base.css) */
+:is(.trip, .trail) .trip-bar { min-height: 0; padding: 0; }
+:is(.trip, .trail) .trip-bar .menu { pointer-events: auto; }
+:is(.trip, .trail).wide .trip-bar { margin: 0; }
+.trail.wide .trip-bar { margin-bottom: 22px; }
+
+/* below an adventure */
+:is(.trip, .trail) .trail-source { color: var(--muted); font-size: 12px; }
+:is(.trip, .trail) .foot-links { padding-bottom: 34px; color: var(--muted); font-size: 12px; }
+:is(.trip, .trail) .trip-credits { padding-bottom: 12px; }
+:is(.trip, .trail) :is(.trail-source, .foot-links) a { text-decoration: underline; text-decoration-color: #4a4e58; text-underline-offset: 2px; }

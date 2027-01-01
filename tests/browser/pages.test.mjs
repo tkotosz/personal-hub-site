@@ -1,7 +1,7 @@
 // The other pages: the map with its list, a trip, a trail, sources, and addresses that lead nowhere or elsewhere.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP, fits, open, PHONE, setUp, slow, WIDE } from './app.mjs';
+import { APP, fits, mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 
 setUp();
 const h1 = (page) => page.getByRole('heading', { level: 1 });
@@ -22,16 +22,64 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
   });
 }
 
-test('the map has a list for each kind of thing on it', async (t) => {
-  const { page, requests } = await open(t, '/map', { viewport: WIDE });
-  const names = page.locator('.map-name');
-  assert.equal(await names.count(), 5);
+test('the map has a list for each kind of thing on it, and both tell of each other', async (t) => {
+  const { page, requests } = await open(t, '/map', { viewport: WIDE, reducedMotion: 'reduce' });
+  await mapThere(page);
   const asked = () => requests.filter((u) => u.pathname === '/graphql').length;
-  assert.equal(asked(), 2, 'what is closer in is not loaded yet');
+  const label = page.locator('.adventure-label', { hasText: 'The Duck Round' });
+  await page.locator('.map-adventures li', { hasText: 'The Duck Round' }).hover();
+  await page.locator('.adventure-label.on', { hasText: 'The Duck Round' }).waitFor({ state: 'attached' });
+  await label.hover();
+  await page.locator('.map-adventures .is-lit', { hasText: 'The Duck Round' }).waitFor();
+  // the adventures are close together here, so the map is close enough for regions and towns
+  assert.equal(asked(), 3);
 
   await page.getByRole('link', { name: 'Places' }).click();
+  await page.getByText('Towns 4').click();
+  const reedwick = page.getByRole('button', { name: 'Reedwick' });
+  await reedwick.click();
+  assert.equal(await reedwick.getAttribute('aria-pressed'), 'true');
+  // around the middle of what is free of the list and the menu is the town, and a tap on it leads to it in the list; a name lies in the very middle
+  const town = [460 + (WIDE.width - 460 - 60) / 2, 120 + (WIDE.height - 120 - 60) / 2 + 120];
+  await reedwick.click();
+  assert.equal(await reedwick.getAttribute('aria-pressed'), 'false');
+  await reedwick.click();
+  await page.getByText('Towns 4').click();
+  const name = page.locator('.hub-map-name', { hasText: 'Reedwick' });
+  // moved until the map has drawn it there
+  for (let tries = 0; tries < 100 && (await name.count()) === 0; tries++) {
+    await page.mouse.move(town[0] + (tries % 2), town[1]);
+    await page.waitForTimeout(100);
+  }
+  assert.equal(await name.count(), 1);
+  await page.mouse.click(...town);
+  await reedwick.waitFor();
+  assert.equal(await reedwick.getAttribute('aria-pressed'), 'true');
+
+  await page.getByRole('link', { name: 'Summits' }).click();
+  await page.waitForURL('**/map?view=summits');
+  await page.getByRole('button', { name: 'Kettle Hill 1\u202f345 m' }).click();
+  await page.getByRole('button', { name: 'Goose Saddle pass' }).waitFor();
+});
+
+test('from far away the map does not ask for what is only seen closer in', async (t) => {
+  // one of them was on the other side of the ocean
+  const farther = (html) => html.replace(/"done":\["[^"]+"/, '"done":["_p~iF~ps|U_ulLnnqC_mqNvxq`@"');
+  const before = (page) => page.route('**/map', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: farther(await response.text()) });
+  });
+  const { page, requests } = await open(t, '/map', { viewport: WIDE, reducedMotion: 'reduce', before });
+  await mapThere(page);
+  assert.equal(requests.filter((u) => u.pathname === '/graphql').length, 2);
+});
+
+test('without WebGL the map page has the plain map', async (t) => {
+  const { page } = await open(t, '/map', { viewport: WIDE, hasWebGl: false });
+  const names = page.locator('.map-name');
+  assert.equal(await names.count(), 5);
+  await page.getByRole('link', { name: 'Places' }).click();
   await page.locator('.region').first().waitFor({ state: 'attached' });
-  assert.equal(asked(), 3);
   assert.equal(await page.locator('.town').count(), 4);
   await page.getByText('Towns 4').click();
   await page.getByRole('button', { name: 'Reedwick' }).click();
@@ -39,12 +87,9 @@ test('the map has a list for each kind of thing on it', async (t) => {
   assert.equal(await names.count(), 0);
   await page.getByRole('button', { name: 'Reedwick' }).click();
   assert.equal(await names.count(), 5);
-
   await page.getByRole('link', { name: 'Summits' }).click();
-  await page.waitForURL('**/map?view=summits');
   await page.getByRole('button', { name: 'Kettle Hill 1\u202f345 m' }).click();
   assert.equal(await page.locator('.map-place').textContent(), 'Kettle Hill');
-  await page.getByRole('button', { name: 'Goose Saddle pass' }).waitFor();
 });
 
 test('on a phone the list can be pulled over the map', async (t) => {
@@ -57,54 +102,86 @@ test('on a phone the list can be pulled over the map', async (t) => {
   assert.equal(await height(), before);
 });
 
-test('a trip has its days, what was new and the photos', async (t) => {
-  const { page, requests } = await open(t, '/adventures/copper-kettle-way-2026');
+test('a trip has its days, its map, what was new and the photos', async (t) => {
+  const { page, requests } = await open(t, '/adventures/copper-kettle-way-2026', { viewport: WIDE, reducedMotion: 'reduce' });
   assert.equal(await page.getByRole('heading', { level: 2 }).count(), 5);
   await page.getByText('that was <higher> than it looked & steeper.').waitFor();
-  await page.getByText('First time on Kettle Hill, 1\u202f345 m').waitFor();
-  await page.getByAltText('The kettle at the crossroads').scrollIntoViewIfNeeded();
+  await page.getByText('First time on Kettle Hill, 1 345 m').first().waitFor();
+  await page.getByRole('region', { name: 'Map of the trip' }).getByRole('button', { name: 'Day 2' }).waitFor();
   assert.ok(requests.some((u) => /^\/pictures\/[0-9a-f]{32}\/small$/.test(u.pathname)));
   // the server said that it is a trip, so only the trip is asked for
   assert.equal(requests.filter((u) => u.pathname === '/graphql').length, 1);
+
+  await page.getByRole('button', { name: 'The kettle at the crossroads' }).click();
+  const viewer = page.getByRole('dialog');
+  await viewer.getByText('The kettle at the crossroads').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await viewer.getByText('2 of 3').waitFor();
+  await page.goBack();
+  await viewer.waitFor({ state: 'detached' });
+  assert.equal(new URL(page.url()).pathname, '/adventures/copper-kettle-way-2026');
+  assert.match(await page.locator('.foot-links').textContent(), /All sources/);
+  await page.getByText('Weather data by Open-Meteo.com').waitFor();
 });
 
-test('a trail says where it comes from', async (t) => {
-  const { page } = await open(t, '/adventures/lantern-way');
-  await page.getByText('stamping points passed', { exact: true }).waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Friends of the Lantern Way' }).getAttribute('href'), 'https://lanterns.example.com/');
-  assert.equal(await page.getByRole('button').count(), 0);
-  // nobody has written down yet who made this one
-  const other = await open(t, '/adventures/goose-round');
-  await other.page.getByText('come from those who made it').waitFor();
+test('a trail says who made it and where its files are, and has the color it has on the map', async (t) => {
+  const { page } = await open(t, '/adventures/lantern-way', { viewport: WIDE, reducedMotion: 'reduce' });
+  await page.getByText('of 10 stamping points passed').waitFor();
+  const maker = page.getByRole('link', { name: 'Friends of the Lantern Way' });
+  assert.equal(await maker.getAttribute('href'), 'https://lanterns.example.com/');
+  const colorOf = (page) => page.locator('.trail').evaluate((e) => e.style.getPropertyValue('--trail'));
+  const color = await colorOf(page);
+  await page.getByRole('link', { name: 'Home' }).click();
+  const card = page.locator('.progress', { hasText: 'The Lantern Way' });
+  assert.equal(await card.evaluate((e) => e.style.getPropertyValue('--c')), color);
+  await card.click();
+  await page.locator('.trail').waitFor();
+  assert.equal(await colorOf(page), color);
+});
+
+test('nothing on an adventure is for its owner alone', async (t) => {
+  for (const path of ['/adventures/copper-kettle-way-2026', '/adventures/lantern-way']) {
+    for (const viewport of [PHONE, WIDE]) {
+      const { page } = await open(t, path, { viewport, reducedMotion: 'reduce' });
+      assert.doesNotMatch(await page.locator('#root').innerText(), /\bstamps\b|asked|declined|cover of|caption|edit/i);
+      assert.equal(await page.locator('form, input, [href*="/activities"]').count(), 0);
+    }
+  }
+});
+
+test('the skip link leads to the name of what the page is about', async (t) => {
+  for (const path of ['/adventures/lantern-way', '/map', '/sources']) {
+    const { page } = await open(t, path, { viewport: PHONE, reducedMotion: 'reduce' });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1', path);
+    assert.ok(await h1(page).isVisible());
+  }
 });
 
 test('the name and the text of an adventure stay from the first moment on', async (t) => {
-  for (const [path, name, text, when] of [
-    ['/adventures/lantern-way', 'The Lantern Way', 'From the old mill to the sea, a few days every year.', 'On foot, 6 stages'],
-    ['/adventures/goose-round', 'The Goose Round', undefined, 'By bike, 2 stages'],
-  ]) {
+  for (const [path, name, text] of [['/adventures/lantern-way', 'The Lantern Way', 'From the old mill to the sea, a few days every year.'], ['/adventures/goose-round', 'The Goose Round', undefined]]) {
     const { page } = await open(t, path, {
       before: async (page) => {
         await slow(page, '**/graphql?*', 600);
-        await slow(page, '**/assets/TrailView-*.js', 600);
+        await slow(page, '**/assets/TrailPage-*.js', 600);
         // everything the page ever showed, from when the browser had read it to the end
         await page.addInitScript(() => {
           window.shown = [];
           window.openings = new Set();
           const look = () => {
             if (document.readyState === 'loading') return;
-            const now = [document.querySelector('h1')?.textContent, document.querySelector('#content > p')?.textContent, document.title];
+            const now = [document.querySelector('h1')?.textContent, document.querySelector('#content > p, .trail-text')?.textContent, document.title];
             if (JSON.stringify(window.shown.at(-1)) !== JSON.stringify(now)) window.shown.push(now);
-            if (document.querySelector('.text-page') !== null) window.openings.add(document.getElementById('root').innerHTML);
+            if (document.querySelector('.opening') !== null) window.openings.add(document.getElementById('root').innerHTML);
           };
           document.addEventListener('readystatechange', look);
           new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true });
         });
       },
     });
-    await page.getByRole('heading', { name: 'Stages', exact: true }).waitFor();
-    const title = `${name} · Tibor Kotosz`;
-    assert.deepEqual(await page.evaluate(() => window.shown.map((s) => s.map((x) => x ?? undefined))), [[name, text, title], [name, when, title]]);
+    await page.locator('.trail').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.shown.map((s) => s.map((x) => x ?? undefined))), [[name, text, `${name} · Tibor Kotosz`]]);
     assert.equal(await page.evaluate(() => window.openings.size), 1, 'the app draws the same as the server');
   }
 });
@@ -135,12 +212,12 @@ test('an adventure without an answer can be tried again', async (t) => {
   await page.context().addCookies([{ name: 'mock', value: 'full', url: APP }]);
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.waitForURL('**/adventures/lantern-way');
-  await page.getByText('Two stages in a day').waitFor();
+  await page.getByRole('heading', { name: 'Old Mill – Three Geese' }).waitFor();
 });
 
 test('a file that is gone since the last version takes only its own part with it', async (t) => {
   const { page } = await open(t, '/', { viewport: WIDE, expected: /dynamically imported module/ });
-  await page.route('**/assets/TripView-*.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.route('**/assets/TripPage-*.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
   await page.locator('.cover').first().click();
   await page.getByText("This adventure can't be loaded right now.").waitFor();
   assert.equal(await page.getByRole('contentinfo').count(), 1);
@@ -163,7 +240,7 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
       await slow(page, '**/graphql?*', 500);
       await page.getByRole('link', { name: part, exact: true }).click();
       await page.waitForURL(`**/#${part.toLowerCase()}`);
-      await page.locator('.trail').first().waitFor({ state: 'attached' });
+      await page.locator('.progress').first().waitFor({ state: 'attached' });
       await page.waitForFunction((id) => {
         const { top } = document.getElementById(id).getBoundingClientRect();
         // the last part can't come higher than the end of the page lets it
@@ -181,7 +258,7 @@ test('whoever scrolls while the home page still loads is left where they are', a
   await page.waitForFunction(() => scrollY > 0);
   await page.mouse.wheel(0, -5000);
   await page.waitForFunction(() => scrollY === 0);
-  await page.locator('.trail').first().waitFor({ state: 'attached' });
+  await page.locator('.progress').first().waitFor({ state: 'attached' });
   await page.waitForLoadState('networkidle');
   assert.equal(await page.evaluate(() => scrollY), 0);
 });

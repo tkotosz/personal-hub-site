@@ -5,8 +5,11 @@ import { SITE } from '../content/site.ts';
 const changed = new Set<() => void>();
 /** The first page is where the browser put it: only later ones are led to. */
 let hasMoved = false;
+/** How often someone was led somewhere: also counts a link to where they are already, as they may have scrolled away since. */
+let moves = 0;
 const tell = () => {
   hasMoved = true;
+  moves++;
   for (const f of changed) f();
 };
 addEventListener('popstate', tell);
@@ -26,7 +29,8 @@ export function useAddress(): { path: string; search: URLSearchParams; hash: str
 export function navigate(href: string, isInPlace = false): void {
   if (isInPlace) history.replaceState(null, '', href);
   else {
-    history.pushState(null, '', href);
+    // as a browser does: no second step to where one is
+    if (new URL(href, location.href).href !== location.href) history.pushState(null, '', href);
     if (!href.includes('#')) scrollTo(0, 0);
   }
   tell();
@@ -39,6 +43,13 @@ export function focusContent(): void {
   start.focus({ preventScroll: true });
 }
 
+/** The link over every page that only the keyboard finds; before this code runs it leads to the element with the id in it. */
+document.querySelector('.skip')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  focusContent();
+  document.activeElement?.scrollIntoView({ block: 'center' });
+});
+
 /** What a visitor does who goes on by themselves. */
 const BY_HAND = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 
@@ -48,6 +59,7 @@ const BY_HAND = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
  * each, until all are there or the visitor goes on.
  */
 export function useArrival(path: string, hash: string, waiting: number): void {
+  const move = useSyncExternalStore(listen, () => moves);
   const sought = useRef<string | null>(null);
   useEffect(() => {
     sought.current = hash.length > 1 ? hash.slice(1) : null;
@@ -58,12 +70,12 @@ export function useArrival(path: string, hash: string, waiting: number): void {
     const stop = () => { sought.current = null; };
     for (const what of BY_HAND) addEventListener(what, stop, { passive: true });
     return () => { for (const what of BY_HAND) removeEventListener(what, stop); };
-  }, [path, hash]);
+  }, [path, hash, hash === '' ? null : move]);
   useEffect(() => {
     if (sought.current === null) return;
     document.getElementById(sought.current)?.scrollIntoView();
     if (waiting === 0) sought.current = null;
-  }, [path, hash, waiting]);
+  }, [path, hash, move, waiting]);
 }
 
 /** Null: the general title. Undefined: not known yet, so the one that is there stays. */

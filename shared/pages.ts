@@ -49,7 +49,8 @@ export function numbersShown(numbers: Numbers | null | undefined): NumberShown[]
   return all.filter(([n]) => n > 0).map(([n, one, more, href]) => ({ href, number: count(n), text: n === 1 ? one : more }));
 }
 
-export type Opening = { name: string; text: string | null };
+/** `color`: of a trail, as on the maps; undefined when that is not known. */
+export type Opening = { name: string; text: string | null; color?: string };
 
 /** What the server already knows when it hands out a page, as JSON in it: the app starts with it. What is missing it asks itself. */
 export type PageData = {
@@ -57,7 +58,7 @@ export type PageData = {
   numbers?: Numbers | null;
   /** What is at the address of an adventure's page. */
   address?: Address;
-  /** Its name and text, which are in the page before the adventure itself has loaded. */
+  /** What is known of it before the adventure itself has loaded: its name and text are in the page. */
   opening?: Opening;
   /** Nothing is at this address. */
   isMissing?: true;

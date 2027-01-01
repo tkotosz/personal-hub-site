@@ -64,8 +64,8 @@ describe.each(Object.entries(operations))('%s', (_, { id, text }) => {
 });
 
 it('counts what a trail costs', () => {
-  // 1 trail, 3 for its cover, 40 stages of 5 parts, 250 stamps, 60 outings of 10 towns, 5 summits and 10 photos (4 each)
-  expect(measured(parse(operations.trail.text)).cost).toBe(1 + 3 + 40 * 6 + 250 + 60 * (1 + 10 + 5 + 40));
+  // 1 trail, its source, 3 for its cover, 40 stages of 5 parts, 250 stamps, 60 outings of 10 towns, 5 summits and 10 photos (4 each)
+  expect(measured(parse(operations.trail.text)).cost).toBe(1 + 1 + 3 + 40 * 6 + 250 + 60 * (1 + 10 + 5 + 40));
 });
 
 it('every query is one the site asks', () => {

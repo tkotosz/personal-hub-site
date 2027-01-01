@@ -1,10 +1,12 @@
 import { useMemo, type CSSProperties } from 'react';
 import { adventurePath } from '../../shared/pages.ts';
 import type { Adventure } from '../../shared/answers.ts';
-import { count, counted, dayText, decoded, kilometers, spanOf } from '../kit.ts';
+import { count, counted, kilometers, spanOf } from '../../shared/words.ts';
+import { decoded } from '../kit.ts';
 import { boxOf, pathOf } from '../map/flat.ts';
 import { Photo } from '../Photo.tsx';
 import { Link } from '../router.tsx';
+import { lightProps, type CardLight } from './light.ts';
 
 /** `3 days, 142 km, 1 200 m up` */
 const factsOf = (a: Adventure): string => {
@@ -15,7 +17,7 @@ const factsOf = (a: Adventure): string => {
 /** Where it went, alone: north is up, as large as its box. */
 function Way({ lines }: { lines: string[] }) {
   const drawing = useMemo(() => {
-    const decodedLines = lines.map((l) => decoded(l));
+    const decodedLines = lines.map(decoded);
     const box = boxOf(decodedLines);
     return box === null ? null : { d: pathOf(decodedLines), box: `${box.left} ${box.top} ${Math.max(0.001, box.right - box.left)} ${Math.max(0.001, box.bottom - box.top)}` };
   }, [lines]);
@@ -23,9 +25,9 @@ function Way({ lines }: { lines: string[] }) {
 }
 
 /** A finished adventure, by its cover. */
-export function Cover({ adventure: a, color }: { adventure: Adventure; color: string }) {
+export function Cover({ adventure: a, color, isLit, onLight }: { adventure: Adventure } & CardLight) {
   return (
-    <li className="cover" style={{ '--c': color } as CSSProperties}>
+    <li className={isLit ? 'cover is-lit' : 'cover'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
         {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 76vw, 380px" />}
         <Way lines={a.done} />
@@ -38,15 +40,15 @@ export function Cover({ adventure: a, color }: { adventure: Adventure; color: st
 }
 
 /** A trip that still goes on: what is known of it so far. */
-export function UnderWay({ adventure: a, color }: { adventure: Adventure; color: string }) {
+export function UnderWay({ adventure: a, color, isLit, onLight }: { adventure: Adventure } & CardLight) {
   return (
-    <article className="under-way" style={{ '--c': color } as CSSProperties}>
+    <article className={isLit ? 'under-way is-lit' : 'under-way'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
         {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 92vw, 590px" />}
         <Way lines={a.done} />
       </figure>
       <div>
-        {a.from !== null && <p className="when">On the way since {dayText(a.from)}</p>}
+        {a.from !== null && <p className="when">On the way since {spanOf(a.from, a.from)}</p>}
         <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
         {a.text !== null && <p>{a.text.split('\n')[0]}</p>}
         <p className="num">{factsOf(a)} so far</p>

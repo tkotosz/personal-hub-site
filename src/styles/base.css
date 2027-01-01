@@ -32,12 +32,15 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 .menu a { padding: 6px 14px; border-radius: 99px; color: var(--soft); white-space: nowrap; }
 .menu a:hover, .menu [aria-current] { background: #ffffff14; color: #fff; }
 
+/* heard, and not seen */
+.unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+
 /* a card is one link, but only its title is read as one */
 .whole::after { content: ''; position: absolute; inset: 0; z-index: 2; }
 
 .text-page { width: min(760px, 100% - 40px); min-height: 60svh; margin: 0 auto; padding-top: 48px; }
 .text-page > p { margin-top: 18px; font-size: 19px; color: var(--soft); }
-.text-page a, .site-footer a, #about a, .trail-source a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #666; }
+.text-page a, .site-footer a, #about a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #666; }
 .sources div { padding: 20px 0; border-top: 1px solid var(--line); }
 .sources { margin-top: 32px; }
 .sources dt { font-weight: 650; }
@@ -47,11 +50,17 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 .problem button { padding: 7px 16px; border: 1px solid #ffffff30; border-radius: 99px; background: none; }
 .problem button:hover { background: #ffffff14; }
 
-.trail-source { width: min(1180px, 100% - 40px); margin: 64px auto 0; color: var(--soft); }
 .site-footer { margin-top: 110px; padding: 26px var(--edge) 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .no-script { padding: 20px var(--edge); color: var(--soft); }
 
 @media (max-width: 819px) {
   .menu { width: auto; margin: 12px 12px 0; justify-content: space-between; gap: 0; font-size: 14.5px; }
   .menu a { padding: 7px 9px; }
+}
+
+/* an adventure until its view has loaded: the menu is where the view has it, on wide screens above the story on the left */
+@media (min-width: 900px) {
+  .opening .menu, .trip-bar .menu { margin: 18px 0 0; }
+  .opening .menu { margin-left: 34px; }
+  .opening .text-page { width: 46%; margin: 0; padding: 24px 34px; }
 }

@@ -1,17 +1,20 @@
-import { lazy, type ComponentType } from 'react';
-import type { MapProps } from './map/types.ts';
+import '@tkotosz/adventure-kit/tokens.css';
+import { setMapWorker } from '@tkotosz/adventure-kit/map';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { lazy } from 'react';
 
 /**
  * The one door to what the site shares with the hub's own app: the views of a trip and of a trail and the map, from the package
- * `@tkotosz/adventure-kit`. Until the package is there, plain stand-ins with the same props are behind it; nothing else in the
- * site knows which of the two it gets. Each is a file of its own that loads when it is needed.
+ * `@tkotosz/adventure-kit`. Only this file and `src/kit/` know it. The views and the map are files of their own that load when
+ * they are needed; MapLibre comes only with a map.
  */
-export const TripView = lazy(() => import('./standins/TripView.tsx'));
-export const TrailView = lazy(() => import('./standins/TrailView.tsx'));
 
-/** The map that needs WebGL. Null: there is none yet, and `LinesMap` is shown, as in a browser without WebGL. */
-export const loadMap: (() => Promise<{ default: ComponentType<MapProps> }>) | null = null;
+// Before the first map, and a file of the site: the policy allows no worker from anywhere else.
+setMapWorker(workerUrl);
 
-export type { Pictures } from './standins/pictures.ts';
-export { decoded } from './map/polyline.ts';
-export { count, counted, dayText, hoursMinutes, kilometers, percentDone, spanOf, sportName } from '../shared/words.ts';
+export const TripPage = lazy(() => import('./kit/TripPage.tsx'));
+export const TrailPage = lazy(() => import('./kit/TrailPage.tsx'));
+/** The map that needs WebGL: `LinesMap` is shown until it is there, and in a browser without. */
+export const loadMap = () => import('./kit/LiveMap.tsx');
+
+export { decoded, decoded4 } from '@tkotosz/adventure-kit/map';

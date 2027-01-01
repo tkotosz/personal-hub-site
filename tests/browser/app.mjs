@@ -36,9 +36,10 @@ export function setUp() {
 /**
  * A page in a browser context of its own. The test fails on any error in the console (but the failures a test asks for) and on
  * any request to another address. `expected`: errors the test is about. `requests`: what was asked for so far. `before`: what to do
- * with the page before it goes anywhere.
+ * with the page before it goes anywhere. `hasWebGl: false`: a browser that can't draw the map. `until`: how far it has
+ * to have loaded.
  */
-export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, before = async () => {} } = {}) {
+export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, hasWebGl = true, until = 'networkidle', before = async () => {} } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport === PHONE });
   await context.addCookies([{ name: 'mock', value: mock, url: APP }]);
   const [problems, requests] = [[], []];
@@ -58,11 +59,20 @@ export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMo
     await context.close();
     assert.deepEqual(problems, []);
   });
+  if (!hasWebGl) {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return kind.startsWith('webgl') ? null : real.call(this, kind, ...more); };
+    });
+  }
   await before(page);
   const response = await page.goto(APP + path);
-  if (javaScriptEnabled) await page.waitForLoadState('networkidle');
+  if (javaScriptEnabled) await page.waitForLoadState(until);
   return { page, requests, status: response.status() };
 }
+
+/** The map is there, and what stood in its place is gone. */
+export const mapThere = (page) => page.locator('.site-map.is-there').waitFor({ timeout: 20_000 });
 
 /** From now on everything at such an address takes its time. */
 export const slow = (page, address, ms) =>

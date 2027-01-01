@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SITE } from '../content/site.ts';
-import { TRAIL_SOURCES } from '../content/trails.ts';
+import { colorsOf } from '../shared/colors.ts';
 import { adventurePath, pageOf, partsOf, type Page, type PageData, type Parts } from '../shared/pages.ts';
 import type { Ask } from './api.ts';
 import type { File } from './files.ts';
@@ -23,14 +23,13 @@ export type SiteSettings = {
 type Answer = { status: number; headers?: Record<string, string>; body: string | Buffer };
 
 /** Scripts, pictures and answers from here only; besides that nothing but the map's background. */
-const TILES = new URL(SITE.mapStyle).origin;
 const POLICY = [
   "default-src 'none'",
   "script-src 'self'",
-  // MapLibre's worker, and the pictures it makes for itself
-  "worker-src 'self' blob:",
+  "worker-src 'self'",
+  // those MapLibre makes for itself
   "img-src 'self' data: blob:",
-  `connect-src 'self' ${TILES}`,
+  `connect-src 'self' ${SITE.mapTiles}`,
   "style-src 'self'",
   "font-src 'self'",
   "manifest-src 'self'",
@@ -55,19 +54,8 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     ...(isIndexed ? {} : { 'X-Robots-Tag': 'noindex' }),
   };
 
-  /** Said once for each: the owner can put a trail on the site, or give it another address, without a release of the site. */
-  const unnamed = new Set<string>();
-  function warnOfUnnamed(adventures: { slug: string; kind: string }[]): void {
-    for (const { slug, kind } of adventures) {
-      if (kind === 'TRIP' || Object.hasOwn(TRAIL_SOURCES, slug) || unnamed.has(slug)) continue;
-      unnamed.add(slug);
-      console.log(JSON.stringify({ service: 'site', level: 'warning', message: 'A trail on the site has no entry in content/trails.ts: its page does not name who made it', slug }));
-    }
-  }
-
   async function known(): Promise<{ data: PageData; parts: Parts }> {
     const [adventures, numbers] = await Promise.all([ask('adventures'), ask('numbers')]);
-    warnOfUnnamed(adventures?.publicAdventures ?? []);
     const data: PageData = { adventures: adventures?.publicAdventures, numbers: numbers?.publicPlaces };
     return { data, parts: partsOf(data.adventures, data.numbers) };
   }
@@ -84,16 +72,17 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     const parts: Parts = { map: true, adventures: true };
     const head = await ask('head', { slug });
     // The page still opens and asks for itself. The status tells a search engine to come back instead of keeping this title.
-    if (head === undefined) return page(503, path, general(null), firstOfPage(parts, path, SITE.name, null), {}, { 'Retry-After': '60' });
+    if (head === undefined) return page(503, path, general(null), firstOfPage(parts, path, SITE.name, null, 'opening'), {}, { 'Retry-After': '60' });
     const address = head.publicAddress;
     if (address === null) return missing(path);
     // Kept only a while: an adventure can be given back a name it had.
     if (address.slug !== slug) return { status: 301, headers: { Location: `${adventurePath(address.slug)}${search}`, 'Cache-Control': 'public, max-age=300' }, body: '' };
     const about = aboutAdventure(head, adventurePath(slug));
     if (about === null) return missing(path);
-    warnOfUnnamed([address]);
     const it = (head.publicTrip ?? head.publicTrail)!;
-    return page(200, path, about, firstOfPage(parts, path, it.name, it.text), { address, opening: { name: it.name, text: it.text } });
+    // A trail has the color it has on the maps, which goes by all of them. The list is kept, so this hardly ever asks.
+    const all = address.kind === 'TRIP' ? undefined : await ask('adventures');
+    return page(200, path, about, firstOfPage(parts, path, it.name, it.text, 'opening'), { address, opening: { name: it.name, text: it.text, color: colorsOf(all?.publicAdventures ?? []).get(slug) } });
   }
 
   async function sitemap(): Promise<Answer> {

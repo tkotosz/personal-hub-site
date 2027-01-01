@@ -30,7 +30,7 @@ async function listening(server: Server): Promise<string> {
 type Answers = Record<string, unknown>;
 /** `answers`: by query; one that is missing gets an error, `hangs` never gets any. */
 async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, hangs = false } = {}) {
-  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
   const asked: { name: string; variables: unknown }[] = [];
   const api = await listening(createServer((incoming, response) => {
     const url = new URL(incoming.url!, 'http://api.test');
@@ -53,7 +53,7 @@ async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, han
         response.setEncoding('utf8').on('data', (part) => { text += part; }).on('end', () => resolve({ status: response.statusCode!, headers: response.headers as Record<string, string>, text }));
       }).on('error', reject).end();
     });
-  return { get, asked, logged: () => log.mock.calls.map(([line]) => JSON.parse(line as string) as Record<string, unknown>) };
+  return { get, asked };
 }
 const dataIn = (html: string) => JSON.parse(/<script type="application\/json" id="page-data">(.*?)<\/script>/s.exec(html)![1]);
 
@@ -89,10 +89,10 @@ it('says in the header what an adventure is', async () => {
 it('describes an adventure without a text by its numbers', async () => {
   const trip = await site({ head: head({ publicTrip: { ...TRIP, text: null, cover: null } }) });
   const { text } = await trip.get('/adventures/owl-rock');
-  expect(text).toContain('content="1 to 3 May 2026, 48.6 km."');
+  expect(text).toContain('content="1 to 3 May 2026, 49 km."');
   expect(text).not.toContain('og:image');
   const trail = await site({ head: head({ publicTrip: null, publicTrail: { name: 'The Lantern Way', text: ' ', distanceMeters: 125_000, doneMeters: 64_600, cover: null } }) });
-  expect((await trail.get('/adventures/owl-rock')).text).toContain('content="51% of 125 km done."');
+  expect((await trail.get('/adventures/owl-rock')).text).toContain('content="52% of 125 km done."');
 });
 
 it('escapes what the owner wrote, wherever it is put', async () => {
@@ -186,12 +186,12 @@ it('asks only so much at once for addresses, and says to come back', async () =>
   expect(asked).toHaveLength(11);
 });
 
-it('warns once of a trail on the site without the name of who made it', async () => {
-  const listed = [{ slug: 'owl-rock', kind: 'TRIP' }, { slug: 'lantern-way', kind: 'TRAIL_ON_FOOT' }, { slug: 'goose-round', kind: 'TRAIL_BY_BIKE' }];
-  const { get, logged } = await site({ adventures: { publicAdventures: listed }, numbers });
-  await get('/');
-  await get('/sources');
-  expect(logged()).toEqual([expect.objectContaining({ level: 'warning', message: expect.stringContaining('content/trails.ts'), slug: 'goose-round' })]);
+it('gives a trail the color it has on the maps, and opens it without', async () => {
+  const listed = [{ slug: 'lantern-way', from: '2026-01-01' }, { slug: 'goose-round', from: '2025-01-01' }];
+  const trail = { publicAddress: { slug: 'lantern-way', kind: 'TRAIL_ON_FOOT' }, publicTrip: null, publicTrail: { name: 'The Lantern Way', text: null, distanceMeters: 125_000, doneMeters: 0, cover: null } };
+  const openingOf = async (answers: Answers) => dataIn((await (await site(answers)).get('/adventures/lantern-way')).text).opening;
+  expect(await openingOf({ head: trail, adventures: { publicAdventures: listed } })).toEqual({ name: 'The Lantern Way', text: null, color: '#fb923c' });
+  expect(await openingOf({ head: trail })).toEqual({ name: 'The Lantern Way', text: null });
 });
 
 it('keeps search engines away until it is told otherwise', async () => {
@@ -217,7 +217,7 @@ it('has a strict policy on every answer', async () => {
   const { get } = await site({ adventures, numbers });
   for (const path of ['/', '/nothing', '/assets/app-1a2b.js', '/health']) {
     const { headers } = await get(path);
-    expect(headers['content-security-policy']).toMatch(/default-src 'none'; script-src 'self';.*connect-src 'self' https:\/\/tiles\.openfreemap\.org;/);
+    expect(headers['content-security-policy']).toMatch(/default-src 'none'; script-src 'self'; worker-src 'self';.*connect-src 'self' https:\/\/tiles\.openfreemap\.org; style-src 'self';/);
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['x-frame-options']).toBe('DENY');
   }

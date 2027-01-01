@@ -1,7 +1,7 @@
 import { SITE } from '../content/site.ts';
 import type { Head, Picture } from '../shared/answers.ts';
 import { menuOf, numbersShown, PAGE_DATA_ID, type PageData, type Parts } from '../shared/pages.ts';
-import { kilometers, percentDone, spanOf } from '../shared/words.ts';
+import { kilometers, percent, spanOf } from '../shared/words.ts';
 
 /** The places in index.html where the server puts what is of one page. */
 export const HEAD_MARK = '<!--head-->';
@@ -35,8 +35,8 @@ export function aboutAdventure({ publicTrip: trip, publicTrail: trail }: Head, p
   if (it === null) return null;
   const facts =
     trip !== null
-      ? `${trip.to === null ? `Since ${spanOf(trip.from, trip.from)}` : spanOf(trip.from, trip.to)}, ${kilometers(trip.distanceMeters)}.`
-      : `${percentDone(trail!.doneMeters, trail!.distanceMeters)}% of ${kilometers(trail!.distanceMeters)} done.`;
+      ? `${spanOf(trip.from, trip.to)}, ${kilometers(trip.distanceMeters)}.`
+      : `${percent(trail!.doneMeters, trail!.distanceMeters)} of ${kilometers(trail!.distanceMeters)} done.`;
   const text = it.text === null || it.text.trim() === '' ? facts : it.text;
   return { title: `${it.name} · ${SITE.name}`, description: shortened(text), path, picture: it.cover?.picture ?? null, isArticle: true };
 }
@@ -70,9 +70,11 @@ export function firstOfHome(parts: Parts, data: PageData): string {
   );
 }
 
-/** Any other page before its code runs: the menu and what it is about. */
-export const firstOfPage = (parts: Parts, path: string, title: string, text: string | null): string =>
-  `${menu(parts, path)}<main class="text-page" id="content"><h1>${escaped(title)}</h1>${text === null ? '' : `<p>${escaped(text)}</p>`}</main>`;
+/** Any other page before its code runs: the menu and what it is about. `opening`: an adventure's, where the kit's view puts them (src/pages/AdventurePage.tsx). */
+export const firstOfPage = (parts: Parts, path: string, title: string, text: string | null, look: 'plain' | 'opening' = 'plain'): string => {
+  const main = `<main class="text-page" id="content"><h1>${escaped(title)}</h1>${text === null ? '' : `<p>${escaped(text)}</p>`}</main>`;
+  return look === 'plain' ? menu(parts, path) + main : `<div class="opening">${menu(parts, path)}${main}</div>`;
+};
 
 /** The whole page. The parts are put in by a function, as a `$&` in a text means something to `replace`. */
 export const pageHtml = (template: string, { about, first, data, siteUrl }: { about: About; first: string; data: PageData; siteUrl: string }): string =>
