@@ -19,7 +19,7 @@ export function mockData(origin: string) {
   const towns = (...names: string[]): Town[] => names.map((name) => ({ name, isFirst: true }));
   const summit = (name: string, elevationMeters: number | null, [latitude, longitude]: Place, isPass = false): Summit => ({ name, isPass, elevationMeters, latitude, longitude, isFirst: true });
   const weather = (temperatureCelsius: number, sky: Weather['sky']): Weather =>
-    ({ temperatureCelsius, lowestCelsius: temperatureCelsius - 3, highestCelsius: temperatureCelsius + 4, sky, daylight: true, windMetersPerSecond: 3.5, gustsMetersPerSecond: 7, windDirectionDegrees: 260 });
+    ({ temperatureCelsius, lowestCelsius: temperatureCelsius - 3, highestCelsius: temperatureCelsius + 4, sky, daylight: true, windMetersPerSecond: 4, gustsMetersPerSecond: 7, windDirectionDegrees: 270 });
   const activity = (sport: string, name: string, km: number, hours: number, line: Place[], [from, to, top]: number[]): TripActivity =>
     ({ sport, name, distanceMeters: km * 1000, durationSeconds: hours * 3600, route: line.length === 0 ? [] : [encoded(line)], heights: heights(from, to, top, 100) });
   const day = (number: number, date: string, climb: number, activities: TripActivity[], more: Partial<TripDay> = {}): TripDay => ({
