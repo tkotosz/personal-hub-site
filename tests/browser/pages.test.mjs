@@ -193,6 +193,15 @@ test('a trip has its days, its map, its towns and summits and the photos', async
   await page.getByText('Weather data by Open-Meteo.com').waitFor();
 });
 
+test('the main photo of a day comes first', async (t) => {
+  for (const viewport of [PHONE, WIDE]) {
+    const { page } = await open(t, '/adventures/copper-kettle-way-2026', { viewport, reducedMotion: 'reduce' });
+    await page.locator('.trip-shot').first().click();
+    // the viewer goes by the time they were taken
+    await page.getByRole('dialog').getByText('3 of 3').waitFor();
+  }
+});
+
 test('a trail says who made it and where its files are, and has the color it has on the map', async (t) => {
   const { page } = await open(t, '/adventures/lantern-way', { viewport: WIDE, reducedMotion: 'reduce' });
   await page.getByText('of 10 stamping points passed').waitFor();
