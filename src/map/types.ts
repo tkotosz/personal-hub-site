@@ -16,6 +16,8 @@ export type MapProps = {
   adventures: MapAdventure[];
   /** The adventure that stands out; the others step back. */
   lit: string | null;
+  /** Those that are not lit yet: dim, and they come up softly once they are not in it. It counts only while none is `lit`. */
+  unlit?: string[];
   onLight: (id: string | null) => void;
   hrefOf: (id: string) => string;
   onOpen: (id: string) => void;
@@ -40,6 +42,8 @@ export type LiveProps = MapProps & {
   /** It comes in from the globe, and then calls `onArrived`. */
   fliesIn?: boolean;
   onArrived?: () => void;
+  /** The adventures are drawn, on the map that stays. */
+  onDrawn?: () => void;
   /** How close it is, after each move. */
   onZoom?: (zoom: number) => void;
   /** A place was tapped: its place in the list of its kind. */

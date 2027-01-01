@@ -25,6 +25,8 @@
 .map-name::before { content: ''; width: 12px; height: 3.5px; border-radius: 9px; background: var(--c); }
 .map-name small { font-size: 13px; font-weight: 400; color: var(--soft); }
 .map-name:hover { background: #26282e; }
+/* on the home page one after the other, as on the kit's map */
+.lines-map.is-lighting-up :is(.adventure, .map-name) { transition-duration: 0.6s; }
 .map-place { position: absolute; z-index: 2; padding: 3px 10px; border-radius: 8px; background: #eceef2; color: #000; font-size: 14px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -100%); }
 .map-credit { position: absolute; z-index: 3; right: 0; bottom: 0; padding: 2px 8px; background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
 

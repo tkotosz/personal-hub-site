@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { SITE } from '../../content/site.ts';
 import type { Adventure } from '../../shared/answers.ts';
 import { colorsOf } from '../../shared/colors.ts';
@@ -11,6 +11,7 @@ import { isFirstFlight, rememberFlight } from '../home/flight.ts';
 import { Plans } from '../home/Plans.tsx';
 import { TrailCard } from '../home/TrailCard.tsx';
 import type { CardLight } from '../home/light.ts';
+import { useLightUp } from '../home/lightUp.ts';
 import { Cover, UnderWay } from '../home/TripCards.tsx';
 import { SiteMap } from '../map/SiteMap.tsx';
 import type { Room } from '../map/types.ts';
@@ -25,6 +26,8 @@ const room = (width: number, height: number): Room =>
   width >= 820
     ? { top: Math.min(120, height * 0.3), right: Math.max(60, (width - 1180) / 2), bottom: Math.min(230, height * 0.3), left: Math.min(width * 0.4, 620) }
     : { top: Math.min(114, height * 0.3), right: 26, bottom: Math.min(300, height * 0.5), left: 26 };
+
+const NONE: Adventure[] = [];
 
 /** A part is here only when it has something in it. The menu and the intro are the same as the server's (server/html.ts). */
 export function Home() {
@@ -43,19 +46,26 @@ export function Home() {
   /** The adventure the mouse or the focus is on, on the map or in its card: both light up. */
   const [lit, setLit] = useState<string | null>(null);
 
+  const hero = useRef<HTMLElement>(null);
+  const { unlit, onDrawn, end } = useLightUp(adventures ?? NONE, hero, isFlight);
+  const light = (slug: string | null) => {
+    if (slug !== null) end();
+    setLit(slug);
+  };
+
   const colors = colorsOf(adventures ?? []);
   const going = (adventures ?? []).filter((a) => a.state !== 'FINISHED');
   const finished = (adventures ?? []).filter((a) => a.state === 'FINISHED');
   /** All strips have one scale, so that a high trail looks higher. */
   const top = Math.max(...going.flatMap((a) => a.trail?.heights ?? []), 0);
-  const lightOf = ({ slug }: Adventure): CardLight => ({ color: colors.get(slug)!, isLit: lit === slug, onLight: (isOn) => setLit(isOn ? slug : null) });
+  const lightOf = ({ slug }: Adventure): CardLight => ({ color: colors.get(slug)!, isLit: lit === slug, onLight: (isOn) => light(isOn ? slug : null) });
 
   return (
     <>
-      <header className={parts.map ? 'hero' : 'hero is-bare'}>
+      <header ref={hero} className={parts.map ? 'hero' : 'hero is-bare'} onPointerDownCapture={end}>
         {parts.map && (
           <SiteMap label="Map of everywhere I have been, with my adventures" {...map} room={room} isFixed fliesIn={isFlight} onArrived={rememberFlight}
-            lit={lit} onLight={setLit} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
+            lit={lit} unlit={unlit} onDrawn={onDrawn} onLight={light} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
         )}
         <Menu parts={parts} path="/" />
         <div className="intro" id="content">
