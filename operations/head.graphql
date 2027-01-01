@@ -10,27 +10,13 @@ query Head($slug: String!) {
     from
     to
     distanceMeters
-    cover {
-      picture {
-        small
-        large
-        width
-        height
-      }
-    }
+    preview
   }
   publicTrail(slug: $slug) {
     name
     text
     distanceMeters
     doneMeters
-    cover {
-      picture {
-        small
-        large
-        width
-        height
-      }
-    }
+    preview
   }
 }
