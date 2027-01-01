@@ -150,7 +150,8 @@ for (const [why, options, prepare] of [
   ['without WebGL', { hasWebGl: false }],
   ['while it has not loaded', { until: 'load' }, (page) => slow(page, '**/assets/LiveMap-*.js', 60_000)],
   ['when its file is gone', { expected: /dynamically imported module/ }, (page) => page.route('**/assets/LiveMap-*.js', (route) => route.fulfill({ status: 404, body: 'Not found' }))],
-  ['when its background is down', { expected: /tiles\.openfreemap\.org/ }, (page) => page.route('https://tiles.openfreemap.org/**', (route) => route.fulfill({ status: 503, body: '' }))],
+  // not until the network is quiet: the map goes at once, and Chromium never ends a request of its worker that was still running
+  ['when its background is down', { until: 'load', expected: /tiles\.openfreemap\.org/ }, (page) => page.route('https://tiles.openfreemap.org/**', (route) => route.fulfill({ status: 503, body: '' }))],
 ]) {
   test(`the map is plain lines ${why}`, async (t) => {
     const { page, requests } = await open(t, '/', { viewport: WIDE, ...options, before: prepare });
