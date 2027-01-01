@@ -132,11 +132,59 @@ export type Trail = {
   outings: Outing[];
 };
 
-type HeadCover = { picture: Picture } | null;
+/** `SCALE`: weighed by the owner; `MAKER`: what the maker says. */
+export type Weight = { grams: number; from: 'SCALE' | 'MAKER' };
+/** What things weigh together, in one of the kit's variants. `…NotWeighed`: how many are not in the sum. */
+export type Sum = { variant: string | null; carriedGrams: number; wornGrams: number; carriedNotWeighed: number; wornNotWeighed: number };
+/** What a kit is about: a bike. */
+export type Subject = {
+  name: string;
+  brand: string | null;
+  model: string | null;
+  weight: Weight | null;
+  about: string | null;
+  officialLink: string | null;
+  picture: Picture | null;
+  packedIn: { slug: string; name: string }[];
+};
+/** `isWorn`: or fixed to the bike. `kitSlug`: the kit that is about this. */
+export type Line = {
+  name: string;
+  brand: string | null;
+  model: string | null;
+  part: string | null;
+  about: string | null;
+  quantity: number;
+  weight: Weight | null;
+  bag: string | null;
+  variant: string | null;
+  isWorn: boolean;
+  officialLink: string | null;
+  picture: Picture | null;
+  kitSlug: string | null;
+};
+export type Group = { name: string; sums: Sum[]; lines: Line[] };
+export type Bag = { name: string; liters: number | null; sums: Sum[] };
+/** `path`: in the measure of the photo's `width` and `height`. */
+export type Outline = { bag: string; path: string };
+export type KitPhoto = { title: string | null; width: number; height: number; picture: Picture; outlines: Outline[] };
+/** A kit in the list of them. */
+export type KitListed = {
+  slug: string;
+  name: string;
+  text: string | null;
+  describes: Subject | null;
+  facts: { name: string; value: string }[];
+  variants: string[];
+  sums: Sum[];
+  photos: { title: string | null; picture: Picture }[];
+};
+export type Kit = Omit<KitListed, 'photos'> & { groups: Group[]; bags: Bag[]; photos: KitPhoto[] };
+
 export type Head = {
   publicAddress: Address | null;
-  publicTrip: { name: string; text: string | null; from: string; to: string | null; distanceMeters: number; cover: HeadCover } | null;
-  publicTrail: { name: string; text: string | null; distanceMeters: number; doneMeters: number; cover: HeadCover } | null;
+  publicTrip: { name: string; text: string | null; from: string; to: string | null; distanceMeters: number; preview: string | null } | null;
+  publicTrail: { name: string; text: string | null; distanceMeters: number; doneMeters: number; preview: string | null } | null;
 };
 
 /** The answer of each saved query, by the name of its file. */
@@ -150,5 +198,7 @@ export type Answers = {
   head: Head;
   trip: { publicTrip: Trip | null };
   trail: { publicTrail: Trail | null };
+  kits: { publicKits: KitListed[] };
+  kit: { publicKit: Kit | null };
 };
 export type OperationName = keyof Answers;

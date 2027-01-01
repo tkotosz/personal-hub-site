@@ -3,6 +3,7 @@
 ```
 browser ── the site's address ── proxy ─┬─ /graphql     → the public GraphQL API (saved queries only, by GET)
                                         ├─ /pictures/…  → trips
+                                        ├─ /gear/<32 hex>/… → inventory (pictures only)
                                         └─ the rest     → this server ── inside the hub ── the public GraphQL API
 ```
 
@@ -15,7 +16,7 @@ Node's own `http`, no package (`server/`). It reads the built files once at its 
 lead elsewhere. A request for a page:
 
 1. `pageOf` (`shared/pages.ts`) says which page an address is; the app uses the same.
-2. It asks the public API: for an adventure `head`, for every other page `adventures` and `numbers`. An answer is used again for 30
+2. It asks the public API: for an adventure `head` and `kits`, for every other page `adventures`, `numbers` and `kits`, for a kit also `kit`. An answer is used again for 30
    seconds, a missing one for 3, so many visitors at once ask once, and what the owner takes off is gone within a minute.
    No more than 10 questions about addresses run at once, and their answers are kept apart from the others: whoever makes up
    addresses neither keeps the hub busy nor makes the home page ask again. How often one visitor may ask is for the proxy to limit.
@@ -24,14 +25,15 @@ lead elsewhere. A request for a page:
 
 | What | Answer |
 |---|---|
-| An adventure | 200 with its name, text and cover in the header |
-| An address it had before | 301 to the present one, kept for 5 minutes only: an adventure can get an old name back |
+| An adventure | 200 with its name, text and preview (`og:image`, a JPEG that `trips` makes of the cover) in the header |
+| A kit | 200 with its name and text in the header, without a picture: those of kits are WebP |
+| An address it had before | 301 to the present one, kept for 5 minutes only: an adventure or a kit can get an old name back |
 | Nothing there, or taken off | 404 with the page "Not found" |
-| `/map` with nothing to show | 404 |
-| No answer from the API in 2 seconds | the page with the general title; the app asks for itself. An adventure's has the status 503, so that a search engine comes back instead of keeping that title |
+| `/map` with nothing to show, `/gear` without a kit | 404 |
+| No answer from the API in 2 seconds | the page with the general title; the app asks for itself. An adventure's and a kit's has the status 503, so that a search engine comes back instead of keeping that title |
 
 **Search engines** stay away until `INDEXED` is `true`: `noindex` on every answer, and `robots.txt`. After that there is `sitemap.xml`;
-while the API gives no answer it is a 503, as a list without the adventures would say that they are gone.
+while the API gives no answer it is a 503, as a list without the adventures or the kits would say that they are gone.
 
 **Files** in `/assets/` have a hash in their name and are kept for good; HTML is asked for every time. A file of an earlier version
 is a 404; the page that wanted it offers to load itself anew.
@@ -77,7 +79,26 @@ other; one without a free place is left out, as the list has it too.
   to. Countries turn into regions and those into towns closer in, as in the hub; a country without a region stays as a whole among the
   regions (`src/kit/levels.ts`). The chosen one has a line around it at every level, and the map goes no closer than it has its color.
 
-## The kit
+## Gear
+
+A kit here is what the owner takes along; "the kit" elsewhere, and `src/kit/`, is the package `adventure-kit`. `/gear` has every kit on the site, `/gear/<slug>` one; the tabs beside the title are links between them (all bikes have one tab together).
+Whether there is "Gear" in the menu comes from the list `kits`, which every page has. A kit with all that is in it (`kit`) is in the page,
+so the app asks for nothing when it starts.
+
+- **The photo** (`src/gear/Packed.tsx`): each bag is a button in the shape of its outline. The lit one is cut out of a dark layer by an SVG
+  mask with a soft edge: no line around it. Outlines are measured in the photo's own `width` and `height`; the drawing over it has these as
+  its `viewBox`, so both always fit. A bag chosen in the list that is only on the other photo brings that one. Both photos are loaded, so
+  turning shows the other at once.
+- **What is missing leaves no hole:** without a photo it is the list, which then says the bag of each thing; without outlines the bags are
+  chosen in the list; without variants there is no switch; without a picture a group is its name, and a kit in the list of them its weight.
+- **Before the code runs** the server writes the title, the tabs and the text as the app draws them, and everything in the kit as a plain list
+  (`.plain`): for who has no JavaScript. With JavaScript it shows itself only after 2 seconds, so that nothing jumps when the app is there.
+- **The large number** (`src/gear/Total.tsx`) is left out while more of what is carried is not weighed than is. Sums count the maker's
+  weights too, without an "about": the note at the end of the page says so.
+- **A bike** (`describes`) weighs what the bike does: its parts have no sums. Its photos are all shown: the first beside what is said of it
+  when it has no picture of its own, the others below.
+
+## The package `adventure-kit`
 
 The views of a trip and a trail and the map are the same as in the hub's admin app: they come from its package `@tkotosz/adventure-kit`
 (the folder `packages/adventure-kit` of personal-hub-admin; its `README.md` says what is in it). Only `src/kit.ts` and `src/kit/` know it:

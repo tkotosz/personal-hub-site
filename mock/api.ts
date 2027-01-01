@@ -3,7 +3,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { buildSchema, graphql } from 'graphql';
 import type { Operation } from '../server/operations.ts';
+import type { Trail, Trip } from '../shared/answers.ts';
 import { mockData, type MockData } from './data.ts';
+import { mockKits } from './gear.ts';
 import { pictureSvg } from './world.ts';
 
 /**
@@ -21,7 +23,10 @@ export const isScenario = (name: string | undefined): name is Scenario => name !
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('../schema/public.graphql', import.meta.url)), 'utf8'), { assumeValidSDL: true });
 
-function rootOf(data: MockData, scenario: Scenario) {
+/** The server alone asks for it. */
+const withPreview = (it: Trip | Trail | undefined) => (it === undefined ? null : { ...it, preview: it.cover?.picture.small.replace(/small$/, 'preview') ?? null });
+
+function rootOf(data: MockData, { kits, moved }: ReturnType<typeof mockKits>, scenario: Scenario) {
   const adventures = scenario === 'full' ? data.adventures : scenario === 'one' ? data.adventures.filter((a) => a.slug === 'copper-kettle-way-2026') : [];
   const isHere = (slug: string) => adventures.some((a) => a.slug === slug);
   return {
@@ -30,16 +35,19 @@ function rootOf(data: MockData, scenario: Scenario) {
       const now = data.moved[slug] ?? slug;
       return adventures.find((a) => a.slug === now) ?? null;
     },
-    publicTrip: ({ slug }: { slug: string }) => (isHere(slug) ? (data.trips.find((t) => t.slug === slug) ?? null) : null),
-    publicTrail: ({ slug }: { slug: string }) => (isHere(slug) ? (data.trails.find((t) => t.slug === slug) ?? null) : null),
+    publicTrip: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trips.find((t) => t.slug === slug)) : null),
+    publicTrail: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trails.find((t) => t.slug === slug)) : null),
     publicPlaces: scenario === 'full' ? data.places : null,
     publicRoutes: scenario === 'full' ? data.routes : null,
+    publicKits: scenario === 'full' ? kits : [],
+    publicKit: ({ slug }: { slug: string }) => (scenario === 'full' ? (kits.find((k) => k.slug === (moved[slug] ?? slug)) ?? null) : null),
   };
 }
 
 export function mockApi(operations: Record<string, Operation>, origin: string) {
   const texts = new Map(Object.values(operations).map(({ id, text }) => [id, text]));
   const data = mockData(origin);
+  const gear = mockKits(origin);
 
   return {
     async answer(url: URL, scenario: Scenario, response: ServerResponse): Promise<void> {
@@ -50,16 +58,17 @@ export function mockApi(operations: Record<string, Operation>, origin: string) {
       if (scenario === 'down') return send(503, { errors: [{ message: 'made-up failure' }] });
       const source = texts.get(url.searchParams.get('documentId') ?? '');
       if (source === undefined) return send(404, { errors: [{ message: 'PersistedQueryNotFound' }] });
-      send(200, await graphql({ schema, source, rootValue: rootOf(data, scenario), variableValues: JSON.parse(url.searchParams.get('variables') ?? '{}') }));
+      send(200, await graphql({ schema, source, rootValue: rootOf(data, gear, scenario), variableValues: JSON.parse(url.searchParams.get('variables') ?? '{}') }));
     },
 
     /** False: this is not the address of a picture. */
     picture(request: IncomingMessage, response: ServerResponse): boolean {
-      const [, name, size] = /^\/pictures\/([0-9a-f]{32})\/(small|large)$/.exec(request.url ?? '') ?? [];
+      const [, name, size] = /^\/(?:pictures|gear)\/([0-9a-f]{32})\/(small|large)$/.exec(request.url ?? '') ?? [];
       if (name === undefined) return false;
       const side = size === 'small' ? 400 : 1600;
+      const drawn = gear.drawings.get(name);
       const isTall = data.adventures.some((a) => a.cover?.small.includes(name) === true && a.cover.width! < a.cover.height!);
-      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300' }).end(isTall ? pictureSvg(name, side * 0.75, side) : pictureSvg(name, side, side * 0.75));
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300' }).end(drawn ?? (isTall ? pictureSvg(name, side * 0.75, side) : pictureSvg(name, side, side * 0.75)));
       return true;
     },
   };

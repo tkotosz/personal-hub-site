@@ -28,7 +28,7 @@ export function Home() {
   const asked = useAsked('adventures');
   const adventures = asked.data?.publicAdventures;
   const numbers = useAsked('numbers').data?.publicPlaces;
-  const parts = partsOf(adventures, numbers);
+  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers);
   const [isFlight] = useState(isFirstFlight);

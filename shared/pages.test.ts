@@ -1,21 +1,40 @@
 import { expect, it } from 'vitest';
-import { menuOf, numbersShown, pageOf, partsOf } from './pages.ts';
+import type { KitListed } from './answers.ts';
+import { menuOf, numbersShown, pageOf, partsOf, tabsOf } from './pages.ts';
+
+const kit = (slug: string, isBike = false) => ({ slug, name: slug.toUpperCase(), describes: isBike ? {} : null }) as KitListed;
 
 it('knows the addresses of the site', () => {
   expect(pageOf('/')).toEqual({ name: 'home' });
   expect(pageOf('/map/')).toEqual({ name: 'map' });
   expect(pageOf('/sources')).toEqual({ name: 'sources' });
   expect(pageOf('/adventures/lantern-way')).toEqual({ name: 'adventure', slug: 'lantern-way' });
-  for (const path of ['/adventures', '/adventures/', '/adventures/Lantern', '/adventures/a--b', '/adventures/-a', '/adventures/a/b', `/adventures/${'a'.repeat(81)}`, '/adventures/%3Cb%3E', '//map', '/trips'])
+  expect(pageOf('/gear')).toEqual({ name: 'gear' });
+  expect(pageOf('/gear/weekend-by-bike/')).toEqual({ name: 'kit', slug: 'weekend-by-bike' });
+  for (const path of [`/gear/${'0a'.repeat(16)}/small`, '/gear//a', '/gear/A', '/adventures', '/adventures/', '/adventures/Lantern', '/adventures/a--b', '/adventures/-a', '/adventures/a/b', `/adventures/${'a'.repeat(81)}`, '/adventures/%3Cb%3E', '//map', '/trips'])
     expect(pageOf(path), path).toEqual({ name: 'unknown' });
 });
 
 it('leaves parts without anything in them out of the menu', () => {
   const texts = (path: string, ...of: Parameters<typeof partsOf>) => menuOf(partsOf(...of), path).map((i) => i.text);
-  expect(texts('/', [], null)).toEqual(['Projects', 'About']);
-  expect(texts('/', undefined, undefined)).toEqual(['Projects', 'About']);
-  expect(texts('/map', [], { countryCount: 1, townCount: 0, summitCount: 0 })).toEqual(['Home', 'Map', 'Projects', 'About']);
-  expect(menuOf({ map: true, adventures: true }, '/map').filter((i) => i.isHere).map((i) => i.text)).toEqual(['Map']);
+  expect(texts('/', [], null, [])).toEqual(['Projects', 'About']);
+  expect(texts('/', undefined, undefined, undefined)).toEqual(['Projects', 'About']);
+  expect(texts('/map', [], { countryCount: 1, townCount: 0, summitCount: 0 }, [])).toEqual(['Home', 'Map', 'Projects', 'About']);
+  expect(texts('/', [], null, [kit('a')])).toEqual(['Gear', 'Projects', 'About']);
+  const here = (path: string) => menuOf({ map: true, adventures: true, gear: true }, path).flatMap((i) => (i.current === undefined ? [] : [[i.text, i.current]]));
+  expect(here('/map')).toEqual([['Map', 'page']]);
+  expect(here('/gear')).toEqual([['Gear', 'page']]);
+  expect(here('/gear/weekend-by-bike')).toEqual([['Gear', 'true']]);
+  expect(here('/')).toEqual([]);
+});
+
+it('has a tab for each kit, and one for all bikes', () => {
+  const tabs = (kits: KitListed[], slug: string | null) => tabsOf(kits, slug).map((t) => `${t.text} ${t.href} ${t.current ?? ''}`.trim());
+  expect(tabs([kit('a')], 'a')).toEqual([]);
+  expect(tabs([kit('a'), kit('b', true)], 'b')).toEqual(['A /gear/a', 'B /gear/b page']);
+  expect(tabs([kit('a'), kit('b', true), kit('c', true)], 'c')).toEqual(['A /gear/a', 'Bikes /gear#bikes true']);
+  expect(tabs([kit('a'), kit('b', true), kit('c', true)], null)).toEqual(['A /gear/a', 'Bikes /gear#bikes']);
+  expect(tabs([kit('b', true), kit('c', true)], null)).toEqual([]);
 });
 
 it('writes the numbers, and none for nothing', () => {
