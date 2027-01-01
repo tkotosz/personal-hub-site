@@ -86,6 +86,8 @@ test('a country without a region keeps its color closer in, and can be tapped th
   assert.equal(await coast.getAttribute('aria-pressed'), 'false');
   const east = [1200, 330];
   await page.mouse.move(...east);
+  // the name from before the map went back: taken for the one farther away, the click would come before the map has moved
+  await name.waitFor({ state: 'detached', timeout: 5000 });
   await page.mouse.wheel(0, 900);
   await isNamedAt(...east);
   await page.mouse.click(...east);
