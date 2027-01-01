@@ -236,6 +236,21 @@ test('the name and the text of an adventure stay from the first moment on', asyn
   }
 });
 
+test('the menu stays where it is when an adventure has loaded, beside its map', async (t) => {
+  const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .menu a')].map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round).join(' ')));
+  for (const viewport of [SMALL, PHONE, { width: 900, height: 800 }, { width: 1100, height: 800 }, WIDE]) {
+    for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one']]) {
+      const plain = await open(t, path, { viewport, mock, javaScriptEnabled: false });
+      const { page } = await open(t, path, { viewport, mock });
+      await page.locator(`${view} .menu`).waitFor();
+      assert.deepEqual(await menu(page), await menu(plain.page), `${path} at ${viewport.width}, ${mock}`);
+      if (viewport.width >= 900) assert.ok(await page.evaluate(() => document.querySelector('.menu').getBoundingClientRect().right <= document.querySelector('main').getBoundingClientRect().right), `it is over the map of ${path} at ${viewport.width}`);
+      await page.context().close();
+      await plain.page.context().close();
+    }
+  }
+});
+
 test('an unknown address says so and leads back', async (t) => {
   for (const [path, mock] of [['/nothing', 'full'], ['/adventures/never-was', 'full'], ['/adventures/lantern-way', 'one'], ['/map', 'empty']]) {
     const { page, status } = await open(t, path, { mock });

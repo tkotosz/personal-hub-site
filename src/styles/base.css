@@ -58,6 +58,12 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
   /* all six items beside each other, also on a narrow phone */
   .menu a { padding: 7px clamp(3px, 8.3vw - 26px, 9px); }
 }
+@media (max-width: 819px) {
+  .trip-bar .menu { flex: 1; }
+  /* a few items stay together, as on wide screens, instead of at both ends */
+  .menu:not(:has(> :nth-child(5))) { flex: none; width: fit-content; margin-left: auto; }
+  .menu:not(:has(> :nth-child(5))) a { padding: 7px 12px; }
+}
 /* the smallest phones, and those set to show everything larger */
 @media (max-width: 359px) {
   .menu { font-size: 13px; }
@@ -68,4 +74,9 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
   .opening .menu, .trip-bar .menu { margin: 18px 0 0; }
   .opening .menu { margin-left: 34px; }
   .opening .text-page { width: 46%; margin: 0; padding: 24px 34px; }
+}
+/* all six beside each other in the column of a trail, which is narrower than that of a trip */
+@media (min-width: 900px) and (max-width: 1249px) {
+  :is(.opening, .trip-bar) .menu { gap: 0; font-size: 13.5px; }
+  :is(.opening, .trip-bar) .menu a { padding: 6px clamp(5px, 3.3vw - 24px, 14px); }
 }

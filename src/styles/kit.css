@@ -10,8 +10,9 @@
 /* the menu over an adventure: where it is before the view has loaded (base.css) */
 :is(.trip, .trail) .trip-bar { min-height: 0; padding: 0; }
 :is(.trip, .trail) .trip-bar .menu { pointer-events: auto; }
-:is(.trip, .trail).wide .trip-bar { margin: 0; }
+:is(.trip, .trail).wide .trip-bar { margin: 0; padding: 0; }
 .trail.wide .trip-bar { margin-bottom: 22px; }
+.trail.wide .trip-bar .menu { margin-left: 2px; }
 
 /* below an adventure */
 :is(.trip, .trail) .trail-source { color: var(--muted); font-size: 12px; }
