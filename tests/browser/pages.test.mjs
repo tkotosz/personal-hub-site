@@ -70,26 +70,26 @@ test('a country without a region keeps its color closer in, and can be tapped th
   await page.getByText('Regions 3').waitFor();
   await coast.click();
   const name = page.locator('.hub-map-name', { hasText: 'The Far Coast' });
-  // moved until the map has drawn it there
-  const isNamedAt = async (x, y) => {
-    for (let tries = 0; tries < 100 && (await name.count()) === 0; tries++) {
+  // moved until the map has drawn what is there now
+  const namedAt = async (x, y, times) => {
+    for (let tries = 0; tries < 100; tries++) {
       await page.mouse.move(x + (tries % 2), y);
       await page.waitForTimeout(100);
+      if ((await name.count()) === times) return;
     }
-    assert.equal(await name.count(), 1);
+    assert.fail(`the name is there ${await name.count()} times, not ${times}`);
   };
   // right below the middle of what is free of the list and the menu: a line runs through the middle
-  await isNamedAt(460 + (WIDE.width - 460 - 60) / 2, 120 + (WIDE.height - 120 - 60) / 2 + 60);
+  await namedAt(460 + (WIDE.width - 460 - 60) / 2, 120 + (WIDE.height - 120 - 60) / 2 + 60, 1);
 
   // back to the adventures, and from there a little farther away: the country is where they end in the east
   await coast.click();
   assert.equal(await coast.getAttribute('aria-pressed'), 'false');
   const east = [1200, 330];
-  await page.mouse.move(...east);
-  // the name from before the map went back: taken for the one farther away, the click would come before the map has moved
-  await name.waitFor({ state: 'detached', timeout: 5000 });
+  // not there yet: with a name left from before, the click would come before the map has moved
+  await namedAt(...east, 0);
   await page.mouse.wheel(0, 900);
-  await isNamedAt(...east);
+  await namedAt(...east, 1);
   await page.mouse.click(...east);
   await page.locator('[aria-pressed="true"]', { hasText: 'The Far Coast' }).waitFor({ timeout: 5000 });
 });
