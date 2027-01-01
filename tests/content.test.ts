@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { SITE } from '../content/site.ts';
+import { SOURCES } from '../content/sources.ts';
 
 it('has nothing where the owner has not written yet: a text that only stands in for one would be read as theirs', () => {
   const lines = readFileSync('content/site.ts', 'utf8').split('\n');
@@ -19,4 +20,10 @@ it('has the name of the owner nowhere in code or tests, so that another one only
   const files = ['server', 'shared', 'src', 'mock', 'tests'].flatMap((folder) =>
     readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`));
   expect(files.filter((file) => readFileSync(file, 'utf8').includes(SITE.name))).toEqual([]);
+});
+
+it('says what was changed of the data whose license asks for it', () => {
+  const asking = SOURCES.filter((s) => /ODbL|CC BY/.test(s.text));
+  expect(asking.map((s) => s.name)).toEqual(['OpenStreetMap', 'Open-Meteo']);
+  for (const { text, name } of asking) expect(text, name).toContain('What was changed: ');
 });
