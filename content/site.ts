@@ -29,7 +29,7 @@ export const TEXTS: Texts = {
   ],
   about: [
     "I'm a software developer from Hungary. I spend my weekdays writing [PHP](/#projects). When I'm not at a keyboard, I'm probably out there somewhere, on a [bike](/gear#bikes) or on foot.",
-    "I'm walking the [Blue Trail](/adventures/orszagos-kektura-2025) across Hungary from stamp to stamp and riding its counterpart for bikes, the [Horizont](/adventures/horizont-2026). In between there are longer trips: in 2026 I rode from [Balaton to the Adriatic](/adventures/balaton-adria-2026) and around [the west of Slovenia](/adventures/slovenia-west-loop-2026).",
+    "I'm walking the [Blue Trail](/adventures/orszagos-kektura) across Hungary from stamp to stamp and riding its counterpart for bikes, the [Horizont](/adventures/horizont). In between there are longer trips: in 2026 I rode from [Balaton to the Adriatic](/adventures/balaton-adria-2026) and around [the west of Slovenia](/adventures/slovenia-west-loop-2026).",
     'This site draws itself. My watch records where I went, [a small platform of my own](https://github.com/tkotosz/personal-hub) turns that into days, maps and numbers, and I choose what you see here.',
   ],
 };
