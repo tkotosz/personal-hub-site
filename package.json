@@ -13,7 +13,7 @@
     "test:browser": "node --test --test-concurrency=1 'tests/browser/*.test.mjs'"
   },
   "dependencies": {
-    "@tkotosz/adventure-kit": "https://github.com/tkotosz/personal-hub-admin/releases/download/kit-v0.1.0/tkotosz-adventure-kit-0.1.0.tgz",
+    "@tkotosz/adventure-kit": "https://github.com/tkotosz/personal-hub-admin/releases/download/kit-v0.2.0/tkotosz-adventure-kit-0.2.0.tgz",
     "maplibre-gl": "6.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

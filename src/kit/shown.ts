@@ -1,7 +1,7 @@
 import type { PhotoShown, Pictures } from '@tkotosz/adventure-kit/ui';
 import type { TrailShown } from '@tkotosz/adventure-kit/trail';
 import type { TripShown } from '@tkotosz/adventure-kit/trip';
-import type { Photo, Picture, Trail, Trip } from '../../shared/answers.ts';
+import type { Photo, Picture, Trail, Trip, Weather } from '../../shared/answers.ts';
 
 /** What the public API gives, as the kit's views draw it. */
 type Shown = PhotoShown & { picture: Picture };
@@ -11,8 +11,15 @@ export const PICTURES: Pictures<Shown> = { small: ({ picture }) => picture.small
 
 const photoShown = (photo: Photo): Shown => ({ ...photo, width: photo.picture.width, height: photo.picture.height });
 
+const weatherShown = ({ windMetersPerSecond, gustsMetersPerSecond, windDirectionDegrees, ...weather }: Weather) =>
+  ({ ...weather, wind: { metersPerSecond: windMetersPerSecond, gustsMetersPerSecond, directionDegrees: windDirectionDegrees } });
+
 export const tripShown = (trip: Trip) =>
-  ({ ...trip, cover: trip.cover && photoShown(trip.cover), days: trip.days.map((d) => ({ ...d, photos: d.photos.map(photoShown) })) }) satisfies TripShown;
+  ({
+    ...trip,
+    cover: trip.cover && photoShown(trip.cover),
+    days: trip.days.map((d) => ({ ...d, weather: d.weather && weatherShown(d.weather), photos: d.photos.map(photoShown) })),
+  }) satisfies TripShown;
 
 export const trailShown = (trail: Trail) =>
   ({

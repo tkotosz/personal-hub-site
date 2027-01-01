@@ -68,8 +68,9 @@ export type TripDay = {
   elevationGainMeters: number;
   activities: TripActivity[];
   weather: Weather | null;
-  towns: Town[];
-  summits: Summit[];
+  /** All of the day, known before or not. */
+  towns: { name: string }[];
+  summits: Omit<Peak, 'isPass'>[];
   photos: Photo[];
 };
 export type Trip = {
@@ -83,8 +84,6 @@ export type Trip = {
   distanceMeters: number;
   durationSeconds: number;
   elevationGainMeters: number;
-  newTownCount: number;
-  newSummitCount: number;
   days: TripDay[];
 };
 
