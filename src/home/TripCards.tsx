@@ -29,7 +29,7 @@ export function Cover({ adventure: a, color, isLit, onLight }: { adventure: Adve
   return (
     <li className={isLit ? 'cover is-lit' : 'cover'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
-        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 76vw, 380px" />}
+        {a.cover !== null && <Photo picture={a.cover} />}
         <Way lines={a.done} />
       </figure>
       <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
@@ -44,7 +44,7 @@ export function UnderWay({ adventure: a, isFirst, color, isLit, onLight }: { adv
   return (
     <article className={isLit ? 'under-way is-lit' : 'under-way'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
-        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 92vw, 590px" isFirst={isFirst} />}
+        {a.cover !== null && <Photo picture={a.cover} isFirst={isFirst} />}
         <Way lines={a.done} />
       </figure>
       <div>
