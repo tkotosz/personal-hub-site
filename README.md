@@ -33,7 +33,7 @@ Whoever runs it leads these to it, on the address of `SITE_URL`:
 | Path | Where |
 |---|---|
 | `/graphql` | the public GraphQL API, for the app in the browser |
-| `/pictures/…` | the service `trips`, which has the pictures of adventures |
+| `/pictures/…` | the service `trips`, which has the pictures of adventures and the clips of their videos (`/pictures/<name>/clip`, asked for in parts) |
 | `/gear/<32 hexadecimal characters>/small` and `/large` | the service `inventory`, which has the pictures of kits. `/gear` and `/gear/<name>` are pages of this image |
 | everything else | this image. It does not compress, and does not limit how often a visitor asks: that is for the proxy |
 

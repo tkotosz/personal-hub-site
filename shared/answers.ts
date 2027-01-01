@@ -40,7 +40,7 @@ export type Peak = { name: string; isPass: boolean; elevationMeters: number | nu
 
 export type Address = { slug: string; kind: AdventureKind };
 
-export type Photo = { id: string; isVideo: boolean; caption: string | null; position: Position | null; picture: Picture };
+export type Photo = { id: string; isVideo: boolean; hasClip: boolean; caption: string | null; position: Position | null; picture: Picture };
 export type Town = { name: string; isFirst: boolean };
 export type Summit = Peak & { isFirst: boolean };
 export type Sky =

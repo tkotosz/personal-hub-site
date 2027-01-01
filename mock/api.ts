@@ -21,6 +21,9 @@ export const SCENARIOS = {
 export type Scenario = keyof typeof SCENARIOS;
 export const isScenario = (name: string | undefined): name is Scenario => name !== undefined && Object.hasOwn(SCENARIOS, name);
 
+/** What plays of every video: a light that crosses a bay, drawn with ffmpeg. The tests' browser plays no H.264, so it is no MP4 file here. */
+const CLIP = readFileSync(fileURLToPath(new URL('./clip.webm', import.meta.url)));
+
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('../schema/public.graphql', import.meta.url)), 'utf8'), { assumeValidSDL: true });
 
 /** The server alone asks for it. */
@@ -61,8 +64,12 @@ export function mockApi(operations: Record<string, Operation>, origin: string) {
       send(200, await graphql({ schema, source, rootValue: rootOf(data, gear, scenario), variableValues: JSON.parse(url.searchParams.get('variables') ?? '{}') }));
     },
 
-    /** False: this is not the address of a picture. */
+    /** False: this is not the address of a picture or a clip. */
     picture(request: IncomingMessage, response: ServerResponse): boolean {
+      if (/^\/pictures\/[0-9a-f]{32}\/clip$/.test(request.url ?? '')) {
+        sendClip(request, response);
+        return true;
+      }
       const [, name, size] = /^\/(?:pictures|gear)\/([0-9a-f]{32})\/(small|large)$/.exec(request.url ?? '') ?? [];
       if (name === undefined) return false;
       const side = size === 'small' ? 400 : 1600;
@@ -72,4 +79,13 @@ export function mockApi(operations: Record<string, Operation>, origin: string) {
       return true;
     },
   };
+}
+
+/** The whole clip, or the part of it that is asked for. */
+function sendClip(request: IncomingMessage, response: ServerResponse): void {
+  const headers = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=300' };
+  const [, first, last] = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '') ?? [];
+  if (first === undefined) return void response.writeHead(200, { ...headers, 'Content-Length': CLIP.length }).end(CLIP);
+  const end = Math.min(CLIP.length, last ? Number(last) + 1 : CLIP.length);
+  response.writeHead(206, { ...headers, 'Content-Range': `bytes ${first}-${end - 1}/${CLIP.length}`, 'Content-Length': end - Number(first) }).end(CLIP.subarray(Number(first), end));
 }

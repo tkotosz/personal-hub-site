@@ -10,6 +10,8 @@ it('gives the kit a trip as it draws it', () => {
   expect([photo.width, photo.height]).toEqual([1200, 1600]);
   expect(PICTURES.small(photo)).toMatch(/^https:\/\/site\.test\/pictures\/[0-9a-f]{32}\/small$/);
   expect(PICTURES.large(trip.cover!)).toMatch(/\/large$/);
+  expect(PICTURES.clip!(photo, () => {}, new AbortController().signal)).toMatch(/^https:\/\/site\.test\/pictures\/[0-9a-f]{32}\/clip$/);
+  expect(trip.days[0].photos.map((p) => p.hasClip)).toEqual([false, false, true]);
   expect(tripShown({ ...trips[0], cover: null }).cover).toBeNull();
 });
 
