@@ -134,7 +134,8 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     if (path === '/health') return ['health', { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: '{"status":"ok"}\n' }];
     // For the hub's own collector, which asks the container itself; whoever comes through the proxy is a visitor.
     if (path === '/metrics' && request.headers['x-forwarded-for'] === undefined) return ['metrics', { status: 200, headers: { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' }, body: metrics.text() }];
-    if (path === '/robots.txt') return ['robots', { status: 200, headers: TEXT, body: isIndexed ? `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n' }];
+    // Lets everyone in even while nothing may be indexed: who is kept out never reads `noindex`, and may list an address it was only linked to.
+    if (path === '/robots.txt') return ['robots', { status: 200, headers: TEXT, body: `User-agent: *\nAllow: /\n${isIndexed ? `\nSitemap: ${siteUrl}/sitemap.xml\n` : ''}` }];
     if (path === '/sitemap.xml') return ['sitemap', await sitemap()];
     const file = files.get(path);
     if (file !== undefined) return ['file', { status: 200, headers: { 'Content-Type': file.type, 'Cache-Control': file.cache }, body: file.body }];

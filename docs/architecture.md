@@ -32,7 +32,9 @@ lead elsewhere. A request for a page:
 | `/map` with nothing to show, `/gear` without a kit | 404 |
 | No answer from the API in 2 seconds | the page with the general title; the app asks for itself. An adventure's and a kit's has the status 503, so that a search engine comes back instead of keeping that title |
 
-**Search engines** stay away until `INDEXED` is `true`: `noindex` on every answer, and `robots.txt`. After that there is `sitemap.xml`;
+**Search engines** stay away until `INDEXED` is `true`: `X-Robots-Tag: noindex` on every answer of this server. The proxy puts the same on every answer of
+the address until then, as the API and the pictures are not this server's. `robots.txt` lets crawlers in all the same: one that is kept out never reads the
+`noindex`, and may list an address it was only linked to. After that there is `sitemap.xml`, which `robots.txt` names;
 while the API gives no answer it is a 503, as a list without the adventures or the kits would say that they are gone.
 
 **Files** in `/assets/` have a hash in their name and are kept for good; HTML is asked for every time. A file of an earlier version

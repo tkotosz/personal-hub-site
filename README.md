@@ -23,7 +23,7 @@ The texts are in `content/`: name, intro, projects and about in `site.ts`, whose
 |---|---|
 | `PUBLIC_API_URL` | The public GraphQL API as the server reaches it, such as `http://gateway-public:4000/graphql`. Required |
 | `SITE_URL` | The site's own address, such as `https://example.org`. Required |
-| `INDEXED` | `true` lets search engines in. Anything else: `noindex` on every answer, `robots.txt` keeps them away, no sitemap |
+| `INDEXED` | `true` lets search engines in, and `robots.txt` names the sitemap. Anything else: `X-Robots-Tag: noindex` on every answer of this image, and no sitemap. `robots.txt` lets crawlers in either way: one that is kept out never reads the `noindex` |
 | `PORT` | The port, 8080 when it is not set |
 
 Whoever runs it leads these to it, on the address of `SITE_URL`:
@@ -34,6 +34,9 @@ Whoever runs it leads these to it, on the address of `SITE_URL`:
 | `/pictures/…` | the service `trips`, which has the pictures of adventures |
 | `/gear/<32 hexadecimal characters>/small` and `/large` | the service `inventory`, which has the pictures of kits. `/gear` and `/gear/<name>` are pages of this image |
 | everything else | this image. It does not compress, and does not limit how often a visitor asks: that is for the proxy |
+
+**Search engines:** this image can only say `noindex` on its own answers. Those of `/graphql`, `/pictures/…` and the pictures of kits come from other
+services, so until the opening whoever runs it has the proxy add the header to every answer of the address, and takes it away when `INDEXED` becomes `true`.
 
 `/health` says that the server runs and never asks the API. `/metrics` answers only without `X-Forwarded-For`, so not to a visitor
 who came through a proxy.

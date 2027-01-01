@@ -259,12 +259,13 @@ it('gives a trail the color it has on the maps, and opens it without', async () 
 it('keeps search engines away until it is told otherwise', async () => {
   const hidden = await site({ adventures, numbers, kits });
   expect((await hidden.get('/')).headers['x-robots-tag']).toBe('noindex');
-  expect((await hidden.get('/robots.txt')).text).toBe('User-agent: *\nDisallow: /\n');
+  // not by keeping them out: then they would never read the `noindex`
+  expect((await hidden.get('/robots.txt')).text).toBe('User-agent: *\nAllow: /\n');
   expect((await hidden.get('/sitemap.xml')).status).toBe(404);
 
   const found = await site({ adventures, numbers, kits }, { isIndexed: true });
   expect((await found.get('/')).headers['x-robots-tag']).toBeUndefined();
-  expect((await found.get('/robots.txt')).text).toContain('Sitemap: https://site.test/sitemap.xml');
+  expect((await found.get('/robots.txt')).text).toBe('User-agent: *\nAllow: /\n\nSitemap: https://site.test/sitemap.xml\n');
   const { text } = await found.get('/sitemap.xml');
   expect([...text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])).toEqual(
     ['/', '/map', '/adventures/owl-rock', '/adventures/lantern-way', '/gear', '/gear/weekend-by-bike', '/gear/a-day-on-foot', '/sources'].map((p) => `https://site.test${p}`));
