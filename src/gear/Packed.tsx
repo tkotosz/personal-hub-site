@@ -52,7 +52,7 @@ export function Packed({ kit, bags, variant }: { kit: Kit; bags: Bag[]; variant:
       <div className="shot" style={{ '--shape': Math.max(1, photo.width / photo.height) } as CSSProperties}>
         {kit.photos.map((p, i) => (
           <div key={p.picture.large} className={i === side ? 'shot-side is-shown' : 'shot-side'}>
-            <Photo picture={p.picture} alt={[isPacked ? `${kit.name}, all packed` : kit.name, p.title].filter(Boolean).join('. ')} sizes={bags.length === 0 ? '(max-width: 1220px) 100vw, 1180px' : '(max-width: 819px) 100vw, 775px'} isFirst={i === 0} />
+            <Photo picture={p.picture} alt={[isPacked ? `${kit.name}, all packed` : kit.name, p.title].filter(Boolean).join('. ')} isWhole isFirst={i === 0} />
           </div>
         ))}
         <Outlines key={side} photo={photo} bags={bags} chosen={bag?.name ?? null} lit={lit} onChoose={choose} byMouse={byMouse} />
