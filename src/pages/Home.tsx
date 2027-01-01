@@ -67,8 +67,8 @@ export function Home() {
             {going.length > 0 && (
               <section>
                 <h2 className="unseen">Under way</h2>
-                {going.map((a) => (a.trail === null
-                  ? <UnderWay key={a.slug} adventure={a} {...lightOf(a)} />
+                {going.map((a, i) => (a.trail === null
+                  ? <UnderWay key={a.slug} adventure={a} isFirst={i === 0} {...lightOf(a)} />
                   : <TrailCard key={a.slug} adventure={a} trail={a.trail} top={top} {...lightOf(a)} />))}
               </section>
             )}

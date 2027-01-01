@@ -39,12 +39,12 @@ export function Cover({ adventure: a, color, isLit, onLight }: { adventure: Adve
   );
 }
 
-/** A trip that still goes on: what is known of it so far. */
-export function UnderWay({ adventure: a, color, isLit, onLight }: { adventure: Adventure } & CardLight) {
+/** A trip that still goes on: what is known of it so far. `isFirst`: it looks in below the map, so its cover is not waited with. */
+export function UnderWay({ adventure: a, isFirst, color, isLit, onLight }: { adventure: Adventure; isFirst: boolean } & CardLight) {
   return (
     <article className={isLit ? 'under-way is-lit' : 'under-way'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
-        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 92vw, 590px" />}
+        {a.cover !== null && <Photo picture={a.cover} sizes="(max-width: 819px) 92vw, 590px" isFirst={isFirst} />}
         <Way lines={a.done} />
       </figure>
       <div>
