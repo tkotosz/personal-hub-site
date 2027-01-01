@@ -42,6 +42,8 @@ is a 404; the page that wanted it offers to load itself anew.
 
 **The owner's own words** (`TEXTS` in `content/site.ts`: intro, projects, about) are in the data of every page (`PageData.texts`), and the app takes
 them from there: the menu goes by them everywhere, and the mock can have invented ones. One that is not written is left out like any part without anything in it.
+Words in the about text can lead somewhere (`shared/said.ts`). The app makes them links only once it knows that their page is on the site, so a text can name an
+adventure or a kit before it is there.
 
 **The policy** (`POLICY` in `server/site.ts`): scripts, pictures and answers from the site's own address only, and the map's background
 from the address in `content/site.ts`. MapLibre's worker is a file of the site (`src/kit.ts` says which), so there is no `blob:` for it.

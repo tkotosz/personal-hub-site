@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { SITE } from '../../content/site.ts';
 import type { Adventure } from '../../shared/answers.ts';
 import { colorsOf } from '../../shared/colors.ts';
 import { adventurePath, numbersShown, partsOf } from '../../shared/pages.ts';
+import { saidIn } from '../../shared/said.ts';
 import { useAsked } from '../api.ts';
 import { Footer } from '../Footer.tsx';
 import { isFirstFlight, rememberFlight } from '../home/flight.ts';
@@ -30,7 +31,8 @@ export function Home() {
   const asked = useAsked('adventures');
   const adventures = asked.data?.publicAdventures;
   const numbers = useAsked('numbers').data?.publicPlaces;
-  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits, texts);
+  const kits = useAsked('kits').data?.publicKits;
+  const parts = partsOf(adventures, numbers, kits, texts);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers);
   const [isFlight] = useState(isFirstFlight);
@@ -93,7 +95,13 @@ export function Home() {
         {parts.about && (
           <section id="about">
             <h2>About</h2>
-            {texts.about.map((text) => <p key={text}>{text}</p>)}
+            {texts.about.map((paragraph) => (
+              <p key={paragraph}>
+                {saidIn(paragraph, { parts, adventures, kits }).map(({ text, href }, i) => (
+                  <Fragment key={i}>{href === null ? text : href.startsWith('/') ? <Link href={href}>{text}</Link> : <a href={href}>{text}</a>}</Fragment>
+                ))}
+              </p>
+            ))}
           </section>
         )}
       </main>

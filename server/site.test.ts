@@ -209,7 +209,7 @@ it('lists the kits, and has no such page without one', async () => {
   expect(text).toContain('<h2><a href="/gear/a-day-on-foot">A day on foot</a></h2><p>1.32 kg +, 1 not weighed yet</p><p>Two nights out.</p>');
   const none = await site({ kits: { publicKits: [] }, adventures, numbers });
   expect((await none.get('/gear')).status).toBe(404);
-  expect((await none.get('/')).text).not.toContain('/gear');
+  expect((await none.get('/')).text).not.toContain('href="/gear');
   // not known is not none
   expect((await (await site({ adventures, numbers })).get('/gear')).status).toBe(200);
 });

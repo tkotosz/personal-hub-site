@@ -1,12 +1,22 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { SITE } from '../content/site.ts';
+import { SITE, TEXTS } from '../content/site.ts';
 import { SOURCES } from '../content/sources.ts';
+import { saidIn } from '../shared/said.ts';
 
 it('has nothing where the owner has not written yet: a text that only stands in for one would be read as theirs', () => {
   const lines = readFileSync('content/site.ts', 'utf8').split('\n');
   const open = lines.flatMap((line, i) => (line.includes('TODO(owner)') ? [lines[i + 1]] : []));
   for (const line of open) expect(line).toMatch(/^ +\w+: (null|\[\]),$/);
+});
+
+it('has no link in the texts that is written in a way no page has', () => {
+  const nothing = { parts: { map: false, adventures: false, gear: false, projects: false, about: true }, adventures: [], kits: [] };
+  for (const text of TEXTS.about) {
+    for (const [, href] of text.matchAll(/\]\(([^)]*)\)/g)) expect(href).toMatch(/^(https:\/\/\S+|\/(map|gear(#bikes)?|#(adventures|projects))|\/(adventures|gear)\/[a-z0-9]+(-[a-z0-9]+)*(#\S+)?)$/);
+    // none is left with its brackets
+    expect(saidIn(text, nothing).map((s) => s.text).join('')).not.toMatch(/[[\]]|\(\/|https:/);
+  }
 });
 
 it('says of the owner no more in the manifest than the name, which is the one in content/', () => {
