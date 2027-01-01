@@ -1,5 +1,5 @@
 import type { Texts } from '../content/site.ts';
-import type { Address, Adventure, Kit, KitListed, Numbers } from './answers.ts';
+import type { Address, Adventure, Kit, KitListed, Numbers, Plan } from './answers.ts';
 import { count } from './words.ts';
 
 /** The site's addresses and what is the same on every page: the server and the app both go by this. */
@@ -76,6 +76,8 @@ export type PageData = {
   /** The owner's own words: in every page, as the menu goes by them. */
   texts: Texts;
   adventures?: Adventure[];
+  /** Only in the home page. */
+  plans?: Plan[];
   numbers?: Numbers | null;
   kits?: KitListed[];
   /** What is at the address of a kit's page. */

@@ -18,9 +18,10 @@ export function App({ missing, first }: { missing: string | null; first: PageDat
   const adventures = useAsked(isAdventure ? null : 'adventures');
   const numbers = useAsked(isAdventure ? null : 'numbers');
   const kits = useAsked('kits');
+  const plans = useAsked(page.name === 'home' ? 'plans' : null);
   const known = partsOf(adventures.data?.publicAdventures, numbers.data?.publicPlaces, kits.data?.publicKits, first.texts);
   const parts = isAdventure ? { ...known, map: true, adventures: true } : known;
-  useArrival(path, hash, [adventures, numbers, kits].filter((a) => a.state === 'waiting').length);
+  useArrival(path, hash, [adventures, numbers, kits, ...(page.name === 'home' ? [plans] : [])].filter((a) => a.state === 'waiting').length);
 
   if (missing === path) return <NotFound parts={parts} path={path} />;
   if (page.name === 'home') return <Home />;

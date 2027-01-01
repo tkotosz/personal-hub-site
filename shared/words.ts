@@ -23,6 +23,12 @@ export function spanOf(from: string, to: string | null): string {
   return month === lastMonth ? `${date} to ${last}` : `${date} ${MONTHS[month - 1]} to ${last}`;
 }
 
+/** `June 2027`, of 2027-06. */
+export function monthOf(yearAndMonth: string): string {
+  const [year, month] = yearAndMonth.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${year}`;
+}
+
 /** 0% only when nothing was done, 100% only when everything was. */
 export function percent(done: number, all: number): string {
   if (done <= 0 || all <= 0) return '0%';

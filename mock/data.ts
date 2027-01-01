@@ -1,9 +1,10 @@
-import type { Adventure, Area, Outing, Peak, Photo, Picture, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
+import type { Adventure, Area, Outing, Peak, Photo, Picture, Plan, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
 import { block, encoded, heights, pictureName, way, type Place } from './world.ts';
 
 /**
  * Invented adventures: a finished trip with a day of every kind, a trip that still goes on, a trail in the middle (a stage done in
- * two outings, one begun, two ahead), a trail nothing was done of, and a finished one by bike. And invented places, and ways.
+ * two outings, one begun, two ahead), a trail nothing was done of, and a finished one by bike. Trips still to come, of some of which
+ * little is known. And invented places, and ways.
  */
 const [MILL, GEESE, FERN, QUINCE, HILL, COPPER, SEA]: Place[] = [[45.1, 5.2], [45.2, 5.38], [45.32, 5.58], [45.36, 5.75], [45.46, 5.98], [45.38, 6.2], [45.3, 6.5]];
 const [HERON, REED, DUNE]: Place[] = [[44.72, 5.5], [44.66, 5.86], [44.8, 6.2]];
@@ -25,7 +26,7 @@ export function mockData(origin: string) {
   const day = (number: number, date: string, climb: number, activities: TripActivity[], more: Partial<TripDay> = {}): TripDay => ({
     number, day: date, title: null, note: null, sport: activities[0]?.sport ?? null,
     distanceMeters: activities.reduce((sum, a) => sum + a.distanceMeters, 0), durationSeconds: activities.reduce((sum, a) => sum + a.durationSeconds, 0), elevationGainMeters: climb,
-    activities, weather: null, towns: [], summits: [], photos: [], ...more,
+    activities, weather: null, towns: [], summits: [], photos: [], mainPhotoId: null, ...more,
   });
   const trip = (slug: string, name: string, text: string | null, cover: Photo | null, isOver: boolean, days: TripDay[]): Trip => ({
     slug, name, text, cover, days, state: isOver ? 'FINISHED' : 'ONGOING', from: days[0].day, to: isOver ? days.at(-1)!.day : null,
@@ -35,7 +36,7 @@ export function mockData(origin: string) {
   const kettle = trip('copper-kettle-way-2026', 'The Copper Kettle Way', 'From the old mill to the sea, with one hill in between that was <higher> than it looked & steeper.\nThe huts were all open.', photo('kettle-cover', 'Fog below, sun above', HILL), true, [
     day(1, '2026-05-01', 410, [activity('cycling', 'Morning ride', 62.4, 5.25, way(MILL, FERN), [210, 380, 120])], {
       title: 'Along the canal', note: 'Flat all morning. The bakery in Lower Whistle opens at six, and it is worth it.', weather: weather(13, 'PARTLY_CLOUDY'),
-      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), photo('k1c')],
+      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), photo('k1c')], mainPhotoId: photo('k1c').id,
     }),
     day(2, '2026-05-02', 980, [activity('hiking', 'Up Kettle Hill', 14.8, 6.5, way(FERN, HILL), [380, 1290, 40])], {
       title: 'Up Kettle Hill', note: 'Nothing to see for two hours, then everything.', weather: weather(9, 'FOG'), summits: [summit('Kettle Hill', 1345, HILL), summit('Goose Saddle', null, QUINCE, true)], photos: [photo('kettle-cover', 'Fog below, sun above', HILL), photo('k2b')],
@@ -55,7 +56,7 @@ export function mockData(origin: string) {
     route: encoded(way(from, to, km * 10)), heights: heights(low, high, top, km * 10 + 1),
   });
   const outing = (number: number, date: string, name: string, km: number, hours: number, climb: number | null, stages: number[], more: Partial<Outing> = {}): Outing =>
-    ({ number, day: date, name, sport: 'hiking', distanceMeters: km * 1000, durationSeconds: hours * 3600, elevationGainMeters: climb, note: null, stages, onTrailMeters: km * 940, towns: [], summits: [], photos: [], ...more });
+    ({ number, day: date, name, sport: 'hiking', distanceMeters: km * 1000, durationSeconds: hours * 3600, elevationGainMeters: climb, note: null, stages, onTrailMeters: km * 940, towns: [], summits: [], photos: [], mainPhotoId: null, ...more });
   /** Where a stage begins: how far along the trail stamps and photos are is measured from its start. */
   const startOf = (stages: TrailStage[], number: number) => stages.reduce((sum, s) => sum + (s.number < number ? s.distanceMeters : 0), 0);
   const trail = (slug: string, name: string, kind: Trail['kind'], text: string | null, source: Trail['source'], officialMeters: number | null, cover: Photo | null, stages: TrailStage[], stamps: [string, number, number, string | null][], outings: Outing[]): Trail => {
@@ -88,7 +89,7 @@ export function mockData(origin: string) {
     outing(2, '2025-10-04', 'On from the bakery', 14.9, 4, 240, [1], { sport: 'walking', towns: towns('Three Geese') }),
     outing(3, '2026-03-08', 'Two stages in a day', 38.1, 11, 905, [2, 3], {
       note: 'Up before the owls. The last hour was in the dark, and nobody minded.', towns: towns('Fernhollow', 'Quince'), summits: [summit('Owl Rock', 548, FERN)],
-      photos: [{ photo: photo('l3a', 'Owl Rock', [45.26, 5.46]), stage: 2, alongMeters: 27_000 }, { photo: photo('l3b', null, [45.33, 5.6], true), stage: 3, alongMeters: 42_100 }],
+      photos: [{ photo: photo('l3a', 'Owl Rock', [45.26, 5.46]), stage: 2, alongMeters: 27_000 }, { photo: photo('l3b', null, [45.33, 5.6], true), stage: 3, alongMeters: 42_100 }], mainPhotoId: photo('l3b').id,
     }),
     outing(4, '2026-04-18', 'Into the fog', 19.8, 5, null, [4], { photos: [{ photo: photo('l4a', null, [45.39, 5.81]), stage: 4, alongMeters: 61_100 }] }),
   ]);
@@ -132,8 +133,15 @@ export function mockData(origin: string) {
   const regions = [area('Old Mill Vale', 5, 45, 5, 45.3, 5.6), area('Kettle Hills', 4, 45.3, 5.4, 45.6, 6.1), area('Reedlands', 2, 44.5, 5.3, 44.8, 6)];
   const townAreas = [area('Fernhollow', 3, 45.3, 5.55, 45.33, 5.6), area('Quince', 2, 45.35, 5.73, 45.37, 5.77), area('Reedwick', 1, 44.65, 5.84, 44.67, 5.88), area('Three Geese', 4, 45.19, 5.36, 45.21, 5.4)];
 
+  const plans: Plan[] = [
+    { name: 'The Long Way to Quince', summary: 'From the lighthouse back to the old mill, with the sea on the left for <most> of it & no hurry.', month: '2027-06', distanceMeters: 340_000 },
+    { name: 'Three Ponds and a Ferry', summary: null, month: '2027-08', distanceMeters: 1_120_000 },
+    { name: 'Over Goose Saddle', summary: 'On foot, when the heather is out.', month: '2027-09', distanceMeters: 0 },
+  ];
+
   return {
     adventures: [ofTrip(heron), ofTrail(lantern), ofTrail(goose), ofTrip(kettle), ofTrail(duck)],
+    plans,
     trips: [heron, kettle],
     trails: [lantern, goose, duck],
     /** Addresses adventures had before. */

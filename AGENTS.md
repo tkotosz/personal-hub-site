@@ -29,7 +29,7 @@ public field that has to be live first.
 ## The mock
 
 `mock/main.ts` runs the site's own server with the API and its pictures on the same address. `mock/data.ts` has the invented
-adventures and places; every query runs against `schema/public.graphql`. `?mock=<scenario>` in any address chooses what the API
+adventures, planned trips and places; every query runs against `schema/public.graphql`. `?mock=<scenario>` in any address chooses what the API
 answers (kept in the cookie `mock`): `full`, `empty`, `one` (one finished trip, no places), `down`. Only `full` and `down` have the
 owner's own words, invented in `mock/texts.ts`. `/adventures/lantern-trail` is an earlier address. `mock/gear.ts` has the invented
 kits, with photos drawn from the same outlines the API gives; `/gear/two-nights-by-bike` is an earlier address.
