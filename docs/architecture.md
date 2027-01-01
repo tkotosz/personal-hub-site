@@ -74,7 +74,8 @@ other; one without a free place is left out, as the list has it too.
 - **On the home page** it is the top of a page to scroll past: no finger moves it, and only the adventures can be tapped. It flies in from
   the globe once for each visitor (`src/home/flight.ts` keeps that in the browser), and not with reduced motion.
 - **On `/map`** everything can be tapped: a country, region, town or summit is then shown in the list, and one chosen in the list is gone
-  to. Countries turn into regions and those into towns closer in, as in the hub. The chosen one has a line around it at every level.
+  to. Countries turn into regions and those into towns closer in, as in the hub; a country without a region stays as a whole among the
+  regions (`src/kit/levels.ts`). The chosen one has a line around it at every level, and the map goes no closer than it has its color.
 
 ## The kit
 

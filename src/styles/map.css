@@ -29,7 +29,8 @@
 .map-credit { position: absolute; z-index: 3; right: 0; bottom: 0; padding: 2px 8px; background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
 
 .map-page { position: relative; height: 100svh; overflow: hidden; }
-.map-page > .site-map { position: absolute; inset: 0; }
+/* by itself, so that no name on the map comes over the list or the menu */
+.map-page > .site-map { position: absolute; inset: 0; isolation: isolate; }
 .map-list { position: absolute; z-index: 2; left: 20px; top: 20px; bottom: 20px; width: 380px; padding: 22px; overflow-y: auto; border-radius: 20px; background: #0e0f11e6; border: 1px solid var(--line); }
 .map-list h1 { font-size: 30px; }
 .map-handle { display: none; }

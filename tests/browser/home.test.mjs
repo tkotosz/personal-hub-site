@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { fits, mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
+import { fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE } from './app.mjs';
 
 setUp();
 /** MapLibre and its worker. */
@@ -39,6 +39,11 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     assert.equal(await running.page.locator('.menu').evaluate((e) => e.outerHTML), await plain.page.locator('.menu').evaluate((e) => e.outerHTML));
   });
 }
+
+test('the home page fits on the smallest phone', async (t) => {
+  const { page } = await open(t, '/', { viewport: SMALL, reducedMotion: 'reduce' });
+  await fits(page, 'the home page');
+});
 
 test('without JavaScript there is the name, the intro and the menu', async (t) => {
   const { page } = await open(t, '/', { javaScriptEnabled: false });

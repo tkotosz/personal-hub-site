@@ -1,8 +1,9 @@
 import { showHubMap, type HubMap } from '@tkotosz/adventure-kit/engine';
-import { areasByZoom, polygonsOf, type Area, type AreaLevel, type Areas, type Covered, type OnMap } from '@tkotosz/adventure-kit/map';
+import type { Covered, OnMap } from '@tkotosz/adventure-kit/map';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LiveProps, Room, Shape } from '../map/types.ts';
+import type { LiveProps, Room } from '../map/types.ts';
 import { wholeOf } from '../map/whole.ts';
+import { isAnyIn, levelsOf, placeOf } from './levels.ts';
 import './styles.ts';
 
 /** The globe is looked at for a moment before the flight. */
@@ -13,12 +14,13 @@ const globe = (width: number) => ({ center: [12, 38] as [number, number], zoom: 
 const EDGE = { top: 56, right: 40, bottom: 40, left: 40 };
 /** A single summit with its surroundings. */
 const SUMMIT_ZOOM = 12;
+/** A little before regions turn into towns (the kit's areasByZoom). */
+const REGION_ZOOM = 8.2;
 
 const coveredBy = (room: Room): Covered => {
   const beyond = (side: keyof Room) => Math.max(0, room[side] - EDGE[side]);
   return { top: beyond('top'), right: beyond('right'), bottom: beyond('bottom'), left: beyond('left') };
 };
-const areasOf = (shapes: Shape[]): Area[] => shapes.map(({ name, strength, rings }, i) => ({ id: String(i), name, strength: strength / 5, polygons: polygonsOf(rings) }));
 
 /**
  * The kit's map as the site uses it. It is made once and told of every change. `onReady`: everything it starts with is on it;
@@ -34,13 +36,11 @@ export default function LiveMap(props: LiveProps & { onReady: () => void; onFail
   const latest = useRef(props);
   latest.current = props;
 
-  const levels = useMemo((): Partial<Record<AreaLevel, Areas>> => {
-    const world = areasOf(countries ?? []);
-    return regions === undefined || towns === undefined ? { countries: { areas: world } } : areasByZoom(world, areasOf(regions), areasOf(towns));
-  }, [countries, regions, towns]);
+  const levels = useMemo(() => levelsOf(countries ?? [], regions, towns), [countries, regions, towns]);
   const [kind, index] = focus?.key.split(' ') ?? [];
   const chosen = kind === 'countries' ? countries : kind === 'regions' ? regions : kind === 'towns' ? towns : undefined;
-  const outline = chosen?.[Number(index)]?.rings;
+  const area = chosen?.[Number(index)];
+  const outline = area?.rings;
   const areas = useMemo((): OnMap['areas'] => {
     // at every level: so close to a country the map has its regions
     const outlined = Object.fromEntries(Object.entries(levels).map(([level, it]) => [level, { ...it, outline }]));
@@ -57,7 +57,10 @@ export default function LiveMap(props: LiveProps & { onReady: () => void; onFail
     adventures: { adventures: onMap, lit, hasLabels: isArrived, onOpen: (id) => latest.current.onOpen(id), onPoint: (id) => latest.current.onLight(id) },
   }), [areas, ways, peaks, marked, about, onMap, lit, isArrived]);
   const whole = useMemo(() => wholeOf({ adventures, countries, routes }), [adventures, countries, routes]);
-  const wanted = focus ?? whole;
+  // one without a town has no color closer in
+  const isBare = useMemo(() => area !== undefined && towns !== undefined && !isAnyIn(area, towns), [area, towns]);
+  const maxZoom = marked !== null ? SUMMIT_ZOOM : isBare ? REGION_ZOOM : undefined;
+  const wanted = useMemo(() => ({ ...(focus ?? whole), maxZoom }), [focus, whole, maxZoom]);
   /** What it went to last. */
   const went = useRef(wanted.key);
 
@@ -77,7 +80,7 @@ export default function LiveMap(props: LiveProps & { onReady: () => void; onFail
         },
         onMoved: ({ zoom }) => latest.current.onZoom?.(zoom),
       },
-      (tap) => { if (tap.on !== 'nothing' && tap.on !== 'pins' && tap.on !== 'routes') latest.current.onPlace?.(tap.on, Number(tap.ids[0])); },
+      (tap) => { if (tap.on !== 'nothing' && tap.on !== 'pins' && tap.on !== 'routes') latest.current.onPlace?.(...placeOf(tap.on, tap.ids[0])); },
       () => latest.current.onFailed(),
     );
     if (shown === null) return;
@@ -132,7 +135,7 @@ export default function LiveMap(props: LiveProps & { onReady: () => void; onFail
   useEffect(() => {
     if (!isArrived || went.current === wanted.key) return;
     went.current = wanted.key;
-    map.current?.go(marked === null ? wanted : { ...wanted, maxZoom: SUMMIT_ZOOM });
+    map.current?.go(wanted);
   }, [wanted, isArrived]);
 
   return <div ref={box} className="live-map-box" role="region" aria-label={label} />;

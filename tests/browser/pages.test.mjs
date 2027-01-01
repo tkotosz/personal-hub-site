@@ -1,12 +1,12 @@
 // The other pages: the map with its list, a trip, a trail, sources, and addresses that lead nowhere or elsewhere.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP, fits, mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
+import { APP, fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE } from './app.mjs';
 
 setUp();
 const h1 = (page) => page.getByRole('heading', { level: 1 });
 
-for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
+for (const [name, viewport] of [['small phone', SMALL], ['phone', PHONE], ['desktop', WIDE]]) {
   test(`every page fits on a ${name} and opens by its address`, async (t) => {
     for (const [path, title] of [
       ['/map', 'Map'], ['/sources', 'Sources'], ['/adventures/copper-kettle-way-2026', 'The Copper Kettle Way'], ['/adventures/heron-coast-2026', 'Winter on the Heron Coast'],
@@ -60,6 +60,56 @@ test('the map has a list for each kind of thing on it, and both tell of each oth
   await page.waitForURL('**/map?view=summits');
   await page.getByRole('button', { name: 'Kettle Hill 1\u202f345 m' }).click();
   await page.getByRole('button', { name: 'Goose Saddle pass' }).waitFor();
+});
+
+test('a country without a region keeps its color closer in, and can be tapped there', async (t) => {
+  const { page } = await open(t, '/map?view=places', { viewport: WIDE, reducedMotion: 'reduce' });
+  await mapThere(page);
+  const coast = page.getByRole('button', { name: 'The Far Coast' });
+  await page.getByText('Regions 3').waitFor();
+  await coast.click();
+  const name = page.locator('.hub-map-name', { hasText: 'The Far Coast' });
+  // moved until the map has drawn it there
+  const isNamedAt = async (x, y) => {
+    for (let tries = 0; tries < 100 && (await name.count()) === 0; tries++) {
+      await page.mouse.move(x + (tries % 2), y);
+      await page.waitForTimeout(100);
+    }
+    assert.equal(await name.count(), 1);
+  };
+  // right below the middle of what is free of the list and the menu: a line runs through the middle
+  await isNamedAt(460 + (WIDE.width - 460 - 60) / 2, 120 + (WIDE.height - 120 - 60) / 2 + 60);
+
+  // back to the adventures, and from there a little farther away: the country is where they end in the east
+  await coast.click();
+  assert.equal(await coast.getAttribute('aria-pressed'), 'false');
+  const east = [1200, 330];
+  await page.mouse.move(...east);
+  await page.mouse.wheel(0, 900);
+  await isNamedAt(...east);
+  await page.mouse.click(...east);
+  await page.locator('[aria-pressed="true"]', { hasText: 'The Far Coast' }).waitFor({ timeout: 5000 });
+});
+
+test('a name on the map stays below the list while the map is dragged', async (t) => {
+  const { page } = await open(t, '/map', { viewport: WIDE, reducedMotion: 'reduce' });
+  await mapThere(page);
+  const label = page.locator('.adventure-label:visible').first();
+  const [list, from] = [await page.locator('.map-list').boundingBox(), await label.boundingBox()];
+  // over the list, and not let go: names are only put elsewhere once the map is still
+  const [x, y] = [1100, 780];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - (from.x - list.x - 60), y, { steps: 10 });
+  const top = await page.waitForFunction((right) => {
+    for (const e of document.querySelectorAll('.adventure-label:not([hidden])')) {
+      const box = e.getBoundingClientRect();
+      if (box.left > 0 && box.right < right) return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2).closest('.map-list, .adventure-label').className;
+    }
+    return null;
+  }, list.x + list.width, { timeout: 5000 });
+  assert.equal(await top.jsonValue(), 'map-list');
+  await page.mouse.up();
 });
 
 test('from far away the map does not ask for what is only seen closer in', async (t) => {

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const APP = 'http://localhost:5197';
+/** The smallest there is, or a larger one that shows everything larger. */
+export const SMALL = { width: 320, height: 640 };
 export const PHONE = { width: 390, height: 844 };
 export const WIDE = { width: 1440, height: 900 };
 /** The map's background: the only address besides the site's own a page may ask. The tests never reach it. */
@@ -40,7 +42,7 @@ export function setUp() {
  * to have loaded.
  */
 export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, hasWebGl = true, until = 'networkidle', before = async () => {} } = {}) {
-  const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport === PHONE });
+  const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport.width < 820 });
   await context.addCookies([{ name: 'mock', value: mock, url: APP }]);
   const [problems, requests] = [[], []];
   await context.route((url) => url.origin !== APP, (route) => {
@@ -82,7 +84,12 @@ export const slow = (page, address, ms) =>
     await route.continue().catch(() => {});
   });
 
-/** Nothing is wider than the window. */
+/** Nothing is wider than the window, and the whole menu is in it: what the map's page cuts off does not make it wider. */
 export async function fits(page, where) {
-  assert.equal(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth)), 0, `${where} is wider than the window`);
+  const [wider, menu] = await page.evaluate(() => [
+    Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    [...document.querySelectorAll('.menu, .menu a')].every((e) => e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= document.querySelector('.menu').getBoundingClientRect().right && e.getBoundingClientRect().right <= innerWidth),
+  ]);
+  assert.equal(wider, 0, `${where} is wider than the window`);
+  assert.ok(menu, `the menu of ${where} does not fit`);
 }
