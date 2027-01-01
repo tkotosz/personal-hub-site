@@ -8,6 +8,7 @@ import { clausesOf } from '../../shared/words.ts';
 import { useAsked } from '../api.ts';
 import { Footer } from '../Footer.tsx';
 import { isFirstFlight, rememberFlight } from '../home/flight.ts';
+import { Plans } from '../home/Plans.tsx';
 import { TrailCard } from '../home/TrailCard.tsx';
 import type { CardLight } from '../home/light.ts';
 import { Cover, UnderWay } from '../home/TripCards.tsx';
@@ -33,6 +34,8 @@ export function Home() {
   const adventures = asked.data?.publicAdventures;
   const numbers = useAsked('numbers').data?.publicPlaces;
   const kits = useAsked('kits').data?.publicKits;
+  // without an answer the page is just without them
+  const plans = useAsked('plans').data?.publicPlans ?? [];
   const parts = partsOf(adventures, numbers, kits, texts);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers);
@@ -85,6 +88,7 @@ export function Home() {
             )}
           </div>
         )}
+        {plans.length > 0 && <Plans plans={plans} />}
         {parts.projects && (
           <section id="projects">
             <h2>Projects</h2>

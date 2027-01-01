@@ -76,5 +76,5 @@ it('counts what a kit costs', () => {
 });
 
 it('every query is one the site asks', () => {
-  expect(Object.keys(operations)).toEqual(['address', 'adventures', 'countries', 'head', 'kit', 'kits', 'numbers', 'places', 'routes', 'trail', 'trip']);
+  expect(Object.keys(operations)).toEqual(['address', 'adventures', 'countries', 'head', 'kit', 'kits', 'numbers', 'places', 'plans', 'routes', 'trail', 'trip']);
 });

@@ -54,6 +54,12 @@
 .under-way p { color: var(--soft); }
 .under-way .num { margin-top: 10px; color: var(--muted); }
 
+/* still to come: dashed, as on the map what of a trail is ahead; nothing to press, so nothing changes below the mouse */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 22px; margin-top: 34px; }
+.plans li { padding-top: 18px; border-top: 2px dashed #4b4f59; }
+.plans p { margin-top: 8px; color: var(--soft); text-wrap: pretty; }
+.plans .num { margin-top: 2px; color: var(--muted); font-size: 15.5px; }
+
 .projects { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; margin-top: 26px; }
 .projects li { position: relative; padding: 20px 0; border-top: 1px solid var(--line); }
 .projects li:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
@@ -72,6 +78,7 @@
   .under-way { grid-template-columns: 1fr; gap: 20px; }
   .covers { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 76%; gap: 14px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 20px; scrollbar-width: none; }
   .cover { scroll-snap-align: start; }
+  .plans { grid-template-columns: 1fr; gap: 28px; margin-top: 26px; }
   .projects { grid-template-columns: 1fr; }
   #about p { font-size: 19px; }
 }

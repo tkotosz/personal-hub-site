@@ -116,8 +116,8 @@ export function createSite({ siteUrl, isIndexed, texts, ask, files, template, me
     if (at.name === 'adventure') return adventure(at.slug, path, search);
     if (at.name === 'kit') return kit(at.slug, path, search);
     if (at.name === 'unknown') return missing(path);
-    const { data, parts } = await known();
-    if (at.name === 'home') return page(200, path, general(texts.intro, '/'), firstOfHome(parts, data), data);
+    const [{ data, parts }, plans] = await Promise.all([known(), at.name === 'home' ? ask('plans') : undefined]);
+    if (at.name === 'home') return page(200, path, general(texts.intro, '/'), firstOfHome(parts, data), { ...data, plans: plans?.publicPlans });
     if (at.name === 'sources') return page(200, path, general(texts.intro, '/sources', 'Sources'), firstOfPage(parts, path, 'Sources', null), data);
     if (at.name === 'gear') {
       if (data.kits?.length === 0) return missing(path);

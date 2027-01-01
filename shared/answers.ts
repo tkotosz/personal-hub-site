@@ -34,6 +34,9 @@ export type Adventure = {
   trail: TrailProgress | null;
 };
 
+/** A trip still to come. `month`: such as 2027-06; `distanceMeters`: to ten kilometers, 0 while it is not known. */
+export type Plan = { name: string; summary: string | null; month: string; distanceMeters: number };
+
 export type Numbers = { countryCount: number; townCount: number; summitCount: number };
 export type Area = { name: string; strength: number; shape: string[] };
 export type Peak = { name: string; isPass: boolean; elevationMeters: number | null } & Position;
@@ -193,6 +196,7 @@ export type Head = {
 /** The answer of each saved query, by the name of its file. */
 export type Answers = {
   adventures: { publicAdventures: Adventure[] };
+  plans: { publicPlans: Plan[] };
   numbers: { publicPlaces: Numbers | null };
   countries: { publicPlaces: { countries: Area[] } | null };
   places: { publicPlaces: { regions: Area[]; towns: Area[]; summits: Peak[] } | null };

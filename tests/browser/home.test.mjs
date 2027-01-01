@@ -17,7 +17,8 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await mapThere(page);
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
-      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
+      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round',
+      'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
     await map.locator('.adventure-label:visible').first().waitFor();
@@ -81,6 +82,49 @@ test('words about the owner lead to what is on the site, and are only words when
   await about.getByRole('link', { name: 'bike' }).click();
   await page.waitForURL('**/gear#bikes');
   await page.waitForFunction(() => document.getElementById('bikes')?.getBoundingClientRect().top < innerHeight);
+});
+
+for (const [name, viewport] of [['small phone', SMALL], ['phone', PHONE], ['desktop', WIDE]]) {
+  test(`trips still to come say what is known of them and lead nowhere, on a ${name}`, async (t) => {
+    const { page, requests } = await open(t, '/', { viewport, reducedMotion: 'reduce' });
+    const cards = page.locator('.plans li');
+    assert.deepEqual(await cards.evaluateAll((all) => all.map((li) => [...li.children].map((e) => e.textContent))), [
+      ['The Long Way to Quince', 'June 2027, about 340 km', 'From the lighthouse back to the old mill, with the sea on the left for <most> of it & no hurry.'],
+      ['Three Ponds and a Ferry', 'August 2027, about 1\u202f120 km'],
+      ['Over Goose Saddle', 'September 2027', 'On foot, when the heather is out.'],
+    ]);
+    assert.equal(await cards.locator('a, button, [tabindex], [role]').count(), 0);
+    const look = () => cards.first().evaluate((li) => [li, ...li.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e); return [s.cursor, s.color, s.textDecorationLine, s.backgroundColor, s.filter].join(); }));
+    const before = await look();
+    await cards.first().hover();
+    assert.deepEqual(await look(), before, 'nothing changes below the mouse');
+    assert.doesNotMatch(before.join(), /pointer|underline/);
+    await cards.first().click();
+    assert.equal(new URL(page.url()).pathname, '/');
+    // in the page from the start, so nothing below them is pushed down
+    assert.equal(requests.filter((u) => u.pathname === '/graphql').length, 2);
+    await fits(page, 'the home page');
+  });
+}
+
+test('without an answer about the trips still to come the home page is as it is without them', async (t) => {
+  const headingsWith = async (answer) => {
+    const { page } = await open(t, '/sources', { viewport: WIDE, reducedMotion: 'reduce' });
+    await page.route('**/graphql?*', async (route) => {
+      const response = await route.fetch();
+      return (await response.text()).includes('"publicPlans"') ? route.fulfill(answer) : route.fulfill({ response });
+    });
+    const asked = page.waitForResponse('**/graphql?*');
+    await page.getByRole('link', { name: 'Home' }).click();
+    await asked;
+    await page.waitForLoadState('networkidle');
+    assert.equal(await page.getByRole('alert').count(), 0);
+    return headings(page);
+  };
+  // the public API does not know the saved query yet, or there are none
+  const unknown = await headingsWith({ status: 404, contentType: 'application/json', body: '{"errors":[{"message":"PersistedQueryNotFound"}]}' });
+  assert.deepEqual(unknown, await headingsWith({ status: 200, contentType: 'application/json', body: '{"data":{"publicPlans":[]}}' }));
+  assert.ok(unknown.includes('Finished') && unknown.includes('About') && !unknown.includes('Planned'));
 });
 
 test('a site with nothing on it yet', async (t) => {

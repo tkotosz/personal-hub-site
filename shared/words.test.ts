@@ -7,6 +7,8 @@ it('writes numbers and days', () => {
   expect(words.kilometers(48_612)).toBe('49 km');
   expect(words.spanOf('2026-05-01', null)).toBe('Since 1 May 2026');
   expect(words.spanOf('2026-04-28', '2026-05-03')).toBe('28 April to 3 May 2026');
+  expect(words.monthOf('2027-01')).toBe('January 2027');
+  expect(words.monthOf('2026-12')).toBe('December 2026');
   expect(words.percent(999, 1000)).toBe('99%');
 });
 
