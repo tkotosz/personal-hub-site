@@ -1,6 +1,6 @@
 # personal-hub-site
 
-The public site of a personal-hub: its owner's adventures on a map, a page for each trip and trail, projects and about. A React
+The public site of a personal-hub: its owner's adventures on a map, a page for each trip and trail, their gear, projects and about. A React
 app and a small Node server that hands it out. What it shows it reads from the hub's public GraphQL API, which has only what the
 owner put on the site.
 
@@ -32,6 +32,7 @@ Whoever runs it leads these to it, on the address of `SITE_URL`:
 |---|---|
 | `/graphql` | the public GraphQL API, for the app in the browser |
 | `/pictures/…` | the service `trips`, which has the pictures of adventures |
+| `/gear/<32 hexadecimal characters>/small` and `/large` | the service `inventory`, which has the pictures of kits. `/gear` and `/gear/<name>` are pages of this image |
 | everything else | this image. It does not compress, and does not limit how often a visitor asks: that is for the proxy |
 
 `/health` says that the server runs and never asks the API. `/metrics` answers only without `X-Forwarded-For`, so not to a visitor
