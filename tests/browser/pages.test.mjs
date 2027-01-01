@@ -193,6 +193,28 @@ test('a trip has its days, its map, its towns and summits and the photos', async
   await page.getByText('Weather data by Open-Meteo.com').waitFor();
 });
 
+test('on a phone a long trip asks only for the pictures near the screen, the others as they come', async (t) => {
+  const MANY = 60;
+  // a day with many photos, each at an address of its own
+  const before = (page) => page.route('**/graphql*', async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const [day] = answer.data?.publicTrip?.days ?? [];
+    if (day !== undefined) {
+      const [photo] = day.photos;
+      const numbered = (address, i) => address.replace(/[0-9a-f]{2}(?=\/\w+$)/, i.toString(16).padStart(2, '0'));
+      day.photos = Array.from({ length: MANY }, (_, i) => ({ ...photo, id: `many-${i}`, picture: { ...photo.picture, small: numbered(photo.picture.small, i) } }));
+    }
+    await route.fulfill({ response, json: answer });
+  });
+  const { page, requests } = await open(t, '/adventures/copper-kettle-way-2026', { before, reducedMotion: 'reduce' });
+  const asked = () => new Set(requests.filter((u) => u.pathname.endsWith('/small')).map((u) => u.pathname)).size;
+  assert.ok(await page.locator('.trip-shot').count() >= MANY, 'the many photos are on the page');
+  assert.ok(asked() < MANY / 2, `${asked()} at once`);
+  await page.locator('.trip-shot').nth(MANY - 1).scrollIntoViewIfNeeded();
+  await page.waitForFunction((n) => { const image = document.querySelectorAll('.trip-shot img')[n]; return image.complete && image.naturalWidth > 0; }, MANY - 1);
+});
+
 test('the main photo of a day comes first', async (t) => {
   for (const viewport of [PHONE, WIDE]) {
     const { page } = await open(t, '/adventures/copper-kettle-way-2026', { viewport, reducedMotion: 'reduce' });
