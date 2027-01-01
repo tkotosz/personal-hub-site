@@ -1,9 +1,10 @@
-import type { Adventure, Area, Outing, Peak, Photo, Picture, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
+import type { Adventure, Area, Outing, Peak, Photo, Picture, Plan, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
 import { block, encoded, heights, pictureName, way, type Place } from './world.ts';
 
 /**
  * Invented adventures: a finished trip with a day of every kind, a trip that still goes on, a trail in the middle (a stage done in
- * two outings, one begun, two ahead), a trail nothing was done of, and a finished one by bike. And invented places, and ways.
+ * two outings, one begun, two ahead), a trail nothing was done of, and a finished one by bike. Trips still to come, of some of which
+ * little is known. And invented places, and ways.
  */
 const [MILL, GEESE, FERN, QUINCE, HILL, COPPER, SEA]: Place[] = [[45.1, 5.2], [45.2, 5.38], [45.32, 5.58], [45.36, 5.75], [45.46, 5.98], [45.38, 6.2], [45.3, 6.5]];
 const [HERON, REED, DUNE]: Place[] = [[44.72, 5.5], [44.66, 5.86], [44.8, 6.2]];
@@ -132,8 +133,15 @@ export function mockData(origin: string) {
   const regions = [area('Old Mill Vale', 5, 45, 5, 45.3, 5.6), area('Kettle Hills', 4, 45.3, 5.4, 45.6, 6.1), area('Reedlands', 2, 44.5, 5.3, 44.8, 6)];
   const townAreas = [area('Fernhollow', 3, 45.3, 5.55, 45.33, 5.6), area('Quince', 2, 45.35, 5.73, 45.37, 5.77), area('Reedwick', 1, 44.65, 5.84, 44.67, 5.88), area('Three Geese', 4, 45.19, 5.36, 45.21, 5.4)];
 
+  const plans: Plan[] = [
+    { name: 'The Long Way to Quince', summary: 'From the lighthouse back to the old mill, with the sea on the left for <most> of it & no hurry.', month: '2027-06', distanceMeters: 340_000 },
+    { name: 'Three Ponds and a Ferry', summary: null, month: '2027-08', distanceMeters: 1_120_000 },
+    { name: 'Over Goose Saddle', summary: 'On foot, when the heather is out.', month: '2027-09', distanceMeters: 0 },
+  ];
+
   return {
     adventures: [ofTrip(heron), ofTrail(lantern), ofTrail(goose), ofTrip(kettle), ofTrail(duck)],
+    plans,
     trips: [heron, kettle],
     trails: [lantern, goose, duck],
     /** Addresses adventures had before. */

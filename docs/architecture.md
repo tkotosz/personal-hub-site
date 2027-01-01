@@ -16,7 +16,7 @@ Node's own `http`, no package (`server/`). It reads the built files once at its 
 lead elsewhere. A request for a page:
 
 1. `pageOf` (`shared/pages.ts`) says which page an address is; the app uses the same.
-2. It asks the public API: for an adventure `head` and `kits`, for every other page `adventures`, `numbers` and `kits`, for a kit also `kit`. An answer is used again for 30
+2. It asks the public API: for an adventure `head` and `kits`, for every other page `adventures`, `numbers` and `kits`, for a kit also `kit`, for the home page also `plans`. An answer is used again for 30
    seconds, a missing one for 3, so many visitors at once ask once, and what the owner takes off is gone within a minute.
    No more than 10 questions about addresses run at once, and their answers are kept apart from the others: whoever makes up
    addresses neither keeps the hub busy nor makes the home page ask again. How often one visitor may ask is for the proxy to limit.
@@ -69,6 +69,10 @@ text the server put into it, or the list had, with the menu where the view has i
 
 **Colors** of adventures come from the order they began (`shared/colors.ts`), so a new one changes none of the others. A trail has the
 same one on its own page: there the server says which, as the page does not load the list.
+
+**Planned** (`src/home/Plans.tsx`): the trips still to come that the owner lets be told, with their name, sentence, month and about how long they
+are. The public API says no more of them, so they have no page, are no links and are not on the map. They are a question of their own
+(`plans`): without an answer, or without any, the home page is as it is without them and says nothing about it.
 
 **Cards and map** light up together: whichever of the two the mouse or the focus is on, the home page and the list of `/map` know it
 as `lit` and tell the other.

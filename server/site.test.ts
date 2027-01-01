@@ -19,6 +19,7 @@ const TRIP = { name: 'Owl Rock', text: 'Up and down.', from: '2026-05-01', to: '
 const head = (more = {}) => ({ publicAddress: { slug: 'owl-rock', kind: 'TRIP' }, publicTrip: TRIP, publicTrail: null, ...more });
 const adventures = { publicAdventures: [{ slug: 'owl-rock' }, { slug: 'lantern-way' }] };
 const numbers = { publicPlaces: { countryCount: 2, townCount: 1200, summitCount: 1 } };
+const plans = { publicPlans: [{ name: 'Over Goose Saddle', summary: null, month: '2027-09', distanceMeters: 0 }] };
 
 const SUM = { variant: null, carriedGrams: 1315, wornGrams: 0, carriedNotWeighed: 1, wornNotWeighed: 0 };
 const LINE = { name: 'Tent', brand: 'Nordal', model: 'Owl 1', part: 'poles', about: 'Dry in <any> rain.', quantity: 1, weight: { grams: 1240, from: 'MAKER' }, bag: 'Frame bag', variant: null, isWorn: false, officialLink: null, picture: null, kitSlug: null };
@@ -68,7 +69,7 @@ async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, han
 const dataIn = (html: string) => JSON.parse(/<script type="application\/json" id="page-data">(.*?)<\/script>/s.exec(html)![1]);
 
 it('hands out the home page with name, intro, menu and what the app starts with', async () => {
-  const { get, asked } = await site({ adventures, numbers, kits });
+  const { get, asked } = await site({ adventures, numbers, kits, plans });
   const { status, headers, text } = await get('/');
   expect(status).toBe(200);
   expect(headers['cache-control']).toBe('no-cache');
@@ -78,10 +79,23 @@ it('hands out the home page with name, intro, menu and what the app starts with'
   expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a><a href="/#about">About</a></nav>');
   expect(text).toContain(`<h1>${NAME}</h1><p><span>Slow ways to the sea,</span> <span>and small programs for the evenings.</span></p>`);
   expect(text).toContain(`<meta name="description" content="${WRITTEN.intro}" />`);
-  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits, plans: plans.publicPlans });
 
   await Promise.all([get('/'), get('/map'), get('/sources')]);
-  expect(asked.map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers']);
+  expect(asked.map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers', 'plans']);
+});
+
+it('hands out the home page as it is without the trips still to come when it gets no answer about them', async () => {
+  const [without, none] = [await site({ adventures, numbers, kits }), await site({ adventures, numbers, kits, plans: { publicPlans: [] } })];
+  const { status, text } = await without.get('/');
+  expect(status).toBe(200);
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
+  const first = (html: string) => html.slice(html.indexOf('<body>'));
+  expect(first((await none.get('/')).text)).toBe(first(text));
+  // no other page needs them
+  const { get, asked } = await site({ adventures, numbers, kits, head: head(), plans });
+  for (const path of ['/map', '/sources', '/gear', '/adventures/owl-rock', '/nothing']) expect(dataIn((await get(path)).text), path).not.toHaveProperty('plans');
+  expect(asked.map((a) => a.name)).not.toContain('plans');
 });
 
 it('leaves out what the owner has not written', async () => {
@@ -243,7 +257,7 @@ it('does not wait for an API that says nothing', async () => {
   expect(performance.now() - start).toBeLessThan(1000);
   // and the next visitor does not wait again
   await get('/');
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(4);
   expect((await get('/health')).text).toBe('{"status":"ok"}\n');
 });
 
@@ -252,7 +266,7 @@ it('keeps what the home page needs, however many addresses are made up', async (
   await get('/');
   for (let i = 0; i < 250; i++) await get(`/${i % 2 === 0 ? 'adventures' : 'gear'}/made-up-${i}`);
   await get('/');
-  expect(asked.filter((a) => a.name !== 'head' && a.name !== 'kit').map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers']);
+  expect(asked.filter((a) => a.name !== 'head' && a.name !== 'kit').map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers', 'plans']);
 });
 
 it('asks only so much at once for addresses, and says to come back', async () => {

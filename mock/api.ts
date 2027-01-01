@@ -31,6 +31,7 @@ function rootOf(data: MockData, { kits, moved }: ReturnType<typeof mockKits>, sc
   const isHere = (slug: string) => adventures.some((a) => a.slug === slug);
   return {
     publicAdventures: adventures,
+    publicPlans: scenario === 'full' ? data.plans : [],
     publicAddress({ slug }: { slug: string }) {
       const now = data.moved[slug] ?? slug;
       return adventures.find((a) => a.slug === now) ?? null;
