@@ -30,7 +30,6 @@ export function mockData(origin: string) {
   const trip = (slug: string, name: string, text: string | null, cover: Photo | null, isOver: boolean, days: TripDay[]): Trip => ({
     slug, name, text, cover, days, state: isOver ? 'FINISHED' : 'ONGOING', from: days[0].day, to: isOver ? days.at(-1)!.day : null,
     distanceMeters: days.reduce((sum, d) => sum + d.distanceMeters, 0), durationSeconds: days.reduce((sum, d) => sum + d.durationSeconds, 0), elevationGainMeters: days.reduce((sum, d) => sum + d.elevationGainMeters, 0),
-    newTownCount: days.flatMap((d) => d.towns.filter((t) => t.isFirst)).length, newSummitCount: days.flatMap((d) => d.summits.filter((s) => s.isFirst)).length,
   });
 
   const kettle = trip('copper-kettle-way-2026', 'The Copper Kettle Way', 'From the old mill to the sea, with one hill in between that was <higher> than it looked & steeper.\nThe huts were all open.', photo('kettle-cover', 'Fog below, sun above', HILL), true, [
@@ -42,7 +41,7 @@ export function mockData(origin: string) {
       title: 'Up Kettle Hill', note: 'Nothing to see for two hours, then everything.', weather: weather(9, 'FOG'), summits: [summit('Kettle Hill', 1345, HILL), summit('Goose Saddle', null, QUINCE, true)], photos: [photo('kettle-cover', 'Fog below, sun above', HILL), photo('k2b')],
     }),
     day(3, '2026-05-03', 0, []),
-    day(4, '2026-05-04', 260, [activity('cycling', 'Down to the harbor', 48.2, 4, way(HILL, COPPER), [1290, 240, 0]), activity('open_water_swimming', 'A swim before dinner', 0.9, 0.5, [], [0, 0, 0])], { title: 'Down to the harbor', weather: weather(17, 'CLEAR') }),
+    day(4, '2026-05-04', 260, [activity('cycling', 'Down to the harbor', 48.2, 4, way(HILL, COPPER), [1290, 240, 0]), activity('open_water_swimming', 'A swim before dinner', 0.9, 0.5, [], [0, 0, 0])], { title: 'Down to the harbor', weather: weather(17, 'CLEAR'), towns: [{ name: 'Marmalade' }] }),
     day(5, '2026-05-05', 540, [activity('cycling', 'To the lighthouse', 51.3, 4.5, way(COPPER, SEA), [240, 5, 180])], { title: 'To the lighthouse', towns: towns('Harbor of Lanterns'), photos: [photo('k5a', 'The end of the road', SEA)] }),
   ]);
   const heron = trip('heron-coast-2026', 'Winter on the Heron Coast', 'On foot from bird hide to bird hide.', photo('heron-cover'), false, [

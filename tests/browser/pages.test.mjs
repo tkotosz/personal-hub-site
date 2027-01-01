@@ -168,11 +168,14 @@ test('on a phone the list can be pulled over the map', async (t) => {
   assert.equal(await height(), before);
 });
 
-test('a trip has its days, its map, what was new and the photos', async (t) => {
+test('a trip has its days, its map, its towns and summits and the photos', async (t) => {
   const { page, requests } = await open(t, '/adventures/copper-kettle-way-2026', { viewport: WIDE, reducedMotion: 'reduce' });
   assert.equal(await page.getByRole('heading', { level: 2 }).count(), 5);
   await page.getByText('that was <higher> than it looked & steeper.').waitFor();
-  await page.getByText('First time on Kettle Hill, 1 345 m').first().waitFor();
+  const list = (what, n) => page.getByRole('list', { name: what }).nth(n).getByRole('listitem').allTextContents();
+  assert.deepEqual(await list('Summits', 0), ['Kettle Hill 1 345 m', 'Goose Saddle']);
+  await page.getByText('Fri 1 May · ⛅ 10 to 17° · 💨 14 km/h W').waitFor();
+  assert.deepEqual(await list('Towns', 1), ['Marmalade'], 'one that is not new, too');
   await page.getByRole('region', { name: 'Map of the trip' }).getByRole('button', { name: 'Day 2' }).waitFor();
   assert.ok(requests.some((u) => /^\/pictures\/[0-9a-f]{32}\/small$/.test(u.pathname)));
   // the server said that it is a trip, so only the trip is asked for
