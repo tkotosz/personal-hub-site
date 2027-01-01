@@ -31,7 +31,8 @@ export default function LinesMap({ label, adventures, lit, onLight, hrefOf, onOp
   const place = box === null || width === 0 ? null : fitted(box, width, height, free);
   const names = place === null || focus !== null ? new Map<string, Spot>() : placed(
     drawn.flatMap((a) => (a.box === null ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
-    { left: free.left * 0.5, top: free.top * 0.7, right: width - free.right * 0.3, bottom: height - free.bottom * 0.6 },
+    // as far beyond its room as the kit's map puts them
+    { left: free.left - 32, top: free.top - 32, right: width - free.right + 32, bottom: height - free.bottom + 32 },
   );
   const styleOf = (id: string) => ({ opacity: lit === null || lit === id ? undefined : 0.25 });
 

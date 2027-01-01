@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { SITE } from '../../content/site.ts';
 import type { Adventure } from '../../shared/answers.ts';
 import { colorsOf } from '../../shared/colors.ts';
@@ -11,20 +11,14 @@ import { isFirstFlight, rememberFlight } from '../home/flight.ts';
 import { Plans } from '../home/Plans.tsx';
 import { TrailCard } from '../home/TrailCard.tsx';
 import type { CardLight } from '../home/light.ts';
+import { roomAround } from '../home/room.ts';
 import { Cover, UnderWay } from '../home/TripCards.tsx';
 import { SiteMap } from '../map/SiteMap.tsx';
-import type { Room } from '../map/types.ts';
 import { Menu } from '../Menu.tsx';
 import { pageData } from '../pageData.ts';
 import { Problem } from '../Problem.tsx';
 import { Link, navigate, useTitle } from '../router.tsx';
 import { useMapData } from '../useMapData.ts';
-
-/** The name and the intro lie over the map: beside them on wide screens, above them on a phone. A low window has less room to give. */
-const room = (width: number, height: number): Room =>
-  width >= 820
-    ? { top: Math.min(120, height * 0.3), right: Math.max(60, (width - 1180) / 2), bottom: Math.min(230, height * 0.3), left: Math.min(width * 0.4, 620) }
-    : { top: Math.min(114, height * 0.3), right: 26, bottom: Math.min(300, height * 0.5), left: 26 };
 
 /** A part is here only when it has something in it. The menu and the intro are the same as the server's (server/html.ts). */
 export function Home() {
@@ -43,6 +37,12 @@ export function Home() {
   /** The adventure the mouse or the focus is on, on the map or in its card: both light up. */
   const [lit, setLit] = useState<string | null>(null);
 
+  const intro = useRef<HTMLDivElement>(null);
+  const room = (width: number, height: number) => {
+    const { offsetTop: top, offsetLeft, offsetWidth } = intro.current ?? { offsetTop: height, offsetLeft: 0, offsetWidth: 0 };
+    return roomAround({ top, right: offsetLeft + offsetWidth }, width, height);
+  };
+
   const colors = colorsOf(adventures ?? []);
   const going = (adventures ?? []).filter((a) => a.state !== 'FINISHED');
   const finished = (adventures ?? []).filter((a) => a.state === 'FINISHED');
@@ -58,7 +58,7 @@ export function Home() {
             lit={lit} onLight={setLit} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
         )}
         <Menu parts={parts} path="/" />
-        <div className="intro" id="content">
+        <div ref={intro} className="intro" id="content">
           <h1>{SITE.name}</h1>
           {texts.intro !== null && <p>{clausesOf(texts.intro).map((c, i) => <Fragment key={i}>{i > 0 && ' '}<span>{c}</span></Fragment>)}</p>}
           {shown.length > 0 && (
