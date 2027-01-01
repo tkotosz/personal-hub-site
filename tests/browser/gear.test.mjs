@@ -9,14 +9,14 @@ const bagOn = (page, name) => page.getByRole('group', { name: 'Bags on the photo
 const bagIn = (page, name) => page.locator('.inside').getByRole('button', { name });
 const inside = (page) => page.locator('.inside h2').textContent();
 /** What the dark leaves out, and whether there is any. */
-const dark = (page) => page.locator('.shot svg').evaluate((svg) => ({ isOn: svg.classList.contains('is-lit'), hole: svg.querySelector('.hole')?.getAttribute('d') }));
+const dark = (page) => page.locator('.shot > svg').evaluate((svg) => ({ isOn: svg.classList.contains('is-lit'), hole: svg.querySelector('.hole')?.getAttribute('d') }));
 const isLit = async (page, name) => {
   const { isOn, hole } = await dark(page);
   return isOn && hole === (await bagOn(page, name).getAttribute('d'));
 };
 /** The page with other data than the mock's: what the server put into it is changed on its way. */
-const withKit = (change) => (page) =>
-  page.route(`**${WEEKEND}`, async (route) => {
+const withKit = (change, path = WEEKEND) => (page) =>
+  page.route(`**${path}`, async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(/(id="page-data">)(.*?)(<\/script>)/s, (_, start, json, end) => {
       const data = JSON.parse(json);
@@ -116,10 +116,10 @@ test('a bag on the other side brings that photo', async (t) => {
   assert.equal(await shown(), 'Weekend by bike, all packed. From the left');
   assert.ok(await isLit(page, 'Fork bag, left'));
   // turned away from it, it is not chosen any more; one on both sides stays
-  await page.getByRole('button', { name: 'From the right' }).click();
+  await page.getByRole('button', { name: 'See it: From the right', exact: true }).click();
   assert.equal(await inside(page), 'What is where');
   await bagOn(page, 'Saddle bag').click();
-  await page.getByRole('button', { name: 'From the left' }).click();
+  await page.getByRole('button', { name: 'See it: From the left', exact: true }).click();
   assert.ok(await isLit(page, 'Saddle bag'));
   assert.equal(await inside(page), 'Saddle bag');
   // one that is on no photo is only opened
@@ -128,23 +128,54 @@ test('a bag on the other side brings that photo', async (t) => {
   await page.mouse.move(5, 5);
   assert.equal(await inside(page), 'Under the seat');
   assert.equal((await dark(page)).isOn, false);
+  // photos without a title
+  const untitled = await open(t, WEEKEND, { before: withKit((kit) => { for (const p of kit.photos) p.title = null; }) });
+  await untitled.page.getByRole('button', { name: 'See the other side', exact: true }).tap();
+  assert.ok(await bagOn(untitled.page, 'Fork bag, left').isVisible());
 });
 
 test('what it weighs, and what is not weighed', async (t) => {
   const { page } = await open(t, WEEKEND, { viewport: WIDE, reducedMotion: 'reduce' });
   const total = page.getByRole('region', { name: 'What it weighs' });
   assert.equal(await total.locator('.total-number').textContent(), '4.72kg so far');
-  await total.getByText('3 things are not weighed yet and not in it.').waitFor();
+  assert.equal(await total.locator('p').textContent(), 'That is what I carry, as far as I know what it weighs. What I wear, or what is fixed on, comes to another 10.1 kg +. 3 things are not weighed yet and not in it. A + shows where something is missing.');
   assert.deepEqual(await total.locator('.parts span').allTextContents(), ['Sleeping', 'Bags', 'Tools and repair', 'Coffee and food', 'Clothes']);
   const clothes = page.locator('.kind', { hasText: 'Rain jacket' });
   await clothes.getByText('198 g + carried, 310 g + worn, 2 not weighed yet').waitFor();
   await page.locator('.kind').getByText('about 770 g').waitFor();
-  await page.getByText('“About” is what the maker says; the rest I weighed myself.').waitFor();
+  await page.getByText('“About” is what the maker says; the other things I weighed myself, and the sums count both.').waitFor();
   assert.equal(await page.locator('.kind').getByRole('link', { name: 'Nordal Owl 1' }).getAttribute('href'), 'https://nordal.example.com/owl-1');
   assert.equal(await page.getByRole('img', { name: 'Tent', exact: true }).count(), 1);
   await total.getByRole('link', { name: /^Clothes/ }).click();
   await page.waitForURL(`**${WEEKEND}#part-4`);
   await page.waitForFunction(() => Math.abs(document.getElementById('part-4').getBoundingClientRect().top - 20) < 2);
+});
+
+test('the large number says no more than is known', async (t) => {
+  const withLines = (change) => withKit((kit) => {
+    const lines = kit.groups.flatMap((g) => g.lines);
+    for (const line of lines) change(line);
+    const gramsOf = (own) => own.reduce((sum, l) => sum + (l.weight?.grams ?? 0) * l.quantity, 0);
+    const sumsOf = (own) => {
+      const [worn, carried] = [own.filter((l) => l.isWorn), own.filter((l) => !l.isWorn)];
+      return [{ variant: null, carriedGrams: gramsOf(carried), wornGrams: gramsOf(worn), carriedNotWeighed: carried.filter((l) => l.weight === null).length, wornNotWeighed: worn.filter((l) => l.weight === null).length }];
+    };
+    kit.sums = sumsOf(lines);
+    for (const g of kit.groups) g.sums = sumsOf(g.lines);
+    for (const b of kit.bags) b.sums = sumsOf(lines.filter((l) => l.bag === b.name));
+  });
+  const scale = (grams) => ({ grams, from: 'SCALE' });
+  // all that is carried is weighed, nothing that is worn, and no group has both: there is no + anywhere
+  const carried = await open(t, WEEKEND, { before: withLines((l) => { l.isWorn ||= l.bag === 'Fork bag, right'; l.weight = l.isWorn ? null : scale(100); }) });
+  assert.equal(await carried.page.locator('.total p').textContent(), 'That is what I carry.');
+  assert.equal(await carried.page.getByText(/ \+/).count(), 0);
+  // one group is not weighed at all, which needs no + either
+  const group = await open(t, WEEKEND, { before: withLines((l) => { l.weight = l.isWorn || l.name === 'Rain jacket' || l.name === 'Night clothes' ? null : scale(100); }) });
+  assert.equal(await group.page.locator('.total p').textContent(), 'That is what I carry, as far as I know what it weighs. 2 things are not weighed yet and not in it.');
+  // most of it is not weighed: no large number, and the parts still say what is known
+  const few = await open(t, WEEKEND, { before: withLines((l) => { l.weight = l.name === 'Cup' ? scale(75) : null; }) });
+  await few.page.locator('.kind').getByText('150 g +, 3 not weighed yet').waitFor();
+  assert.equal(await few.page.locator('.total').count(), 0);
 });
 
 test('a kit with two versions shows one of them at a time', async (t) => {
@@ -186,6 +217,27 @@ test('all kits, and the bike with what it is packed for', async (t) => {
   await page.waitForURL('**/gear/the-heron');
   await page.goBack();
   assert.equal(await page.title(), 'Weekend by bike · Tibor Kotosz');
+});
+
+test('every photo of a bike is shown once, with or without bags on it', async (t) => {
+  const HERON = '/gear/the-heron';
+  let photos;
+  await open(t, WEEKEND, { before: withKit((kit) => { photos = kit.photos; }) });
+  const shown = async (change) => {
+    const { page } = await open(t, HERON, { viewport: WIDE, before: withKit((kit) => { kit.photos = photos.map((p) => ({ ...p, outlines: [] })); change(kit); }, HERON) });
+    await fits(page, 'a bike with photos');
+    return { page, alts: await page.locator('.kit-entry img, .packed img').evaluateAll((all) => all.map((img) => img.alt)) };
+  };
+  // beside the bike's own picture
+  const { page, alts } = await shown(() => {});
+  assert.deepEqual(alts, ['The Heron', 'The Heron. From the right', 'The Heron. From the left']);
+  await page.getByRole('button', { name: 'See it: From the left', exact: true }).click();
+  assert.equal(await page.locator('.shot-side.is-shown img').getAttribute('alt'), 'The Heron. From the left');
+  // the first stands in for a picture of its own
+  assert.deepEqual((await shown((kit) => { kit.describes.picture = null; })).alts, ['The Heron. From the right', 'The Heron. From the left']);
+  const one = await shown((kit) => { kit.describes.picture = null; kit.photos.length = 1; });
+  assert.deepEqual(one.alts, ['The Heron. From the right']);
+  assert.equal(await one.page.locator('.packed').count(), 0);
 });
 
 test('the menu has room for its six items on the smallest phone too', async (t) => {

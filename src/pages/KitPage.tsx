@@ -52,8 +52,9 @@ function Shown({ kit, path }: { kit: Kit; path: string }) {
   const now = lines.filter((l) => isFor(l, variant));
   const bags = kit.bags.filter((b) => now.some((l) => l.bag === b.name));
   const isBike = kit.describes !== null;
-  /** A bike's own photo is beside what is said of it. */
-  const hasPacked = kit.photos.length > 0 && (!isBike || bags.length > 0);
+  /** Without bags to touch, a bike's first photo is only beside what is said of it, when it has no picture of its own. */
+  const photos = isBike && bags.length === 0 && kit.describes?.picture === null ? kit.photos.slice(1) : kit.photos;
+  const hasPacked = photos.length > 0;
   const said = new Set([...now.map((l) => l.weight), kit.describes?.weight].map((w) => w?.from));
   return (
     <>
@@ -63,12 +64,12 @@ function Shown({ kit, path }: { kit: Kit; path: string }) {
           {kit.variants.map((v) => <button key={v} type="button" aria-pressed={v === variant} onClick={() => setVariant(v)}>{v}</button>)}
         </div>
       )}
-      {hasPacked && <Packed kit={kit} bags={bags} variant={variant} />}
+      {hasPacked && <Packed kit={{ ...kit, photos }} bags={bags} variant={variant} />}
       {!isBike && <Total kit={kit} variant={variant} path={path} partId={partId} />}
       <div className="kinds">
         {kit.groups.map((g, i) => <Kind key={i} id={partId(i)} group={g} variant={variant} hasSum={!isBike} hasBags={!hasPacked} />)}
       </div>
-      {said.has('MAKER') && <p className="gear-note">“About” is what the maker says{said.has('SCALE') && '; the rest I weighed myself'}.</p>}
+      {said.has('MAKER') && <p className="gear-note">“About” is what the maker says{said.has('SCALE') && `; the other things I weighed myself${isBike ? '' : ', and the sums count both'}`}.</p>}
     </>
   );
 }

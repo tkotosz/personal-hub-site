@@ -92,7 +92,10 @@ so the app asks for nothing when it starts.
   chosen in the list; without variants there is no switch; without a picture a group is its name, and a kit in the list of them its weight.
 - **Before the code runs** the server writes the title, the tabs and the text as the app draws them, and everything in the kit as a plain list
   (`.plain`): for who has no JavaScript. With JavaScript it shows itself only after 2 seconds, so that nothing jumps when the app is there.
-- **A bike** (`describes`) weighs what the bike does: its parts have no sums.
+- **The large number** (`src/gear/Total.tsx`) is left out while more of what is carried is not weighed than is. Sums count the maker's
+  weights too, without an "about": the note at the end of the page says so.
+- **A bike** (`describes`) weighs what the bike does: its parts have no sums. Its photos are all shown: the first beside what is said of it
+  when it has no picture of its own, the others below.
 
 ## The package `adventure-kit`
 

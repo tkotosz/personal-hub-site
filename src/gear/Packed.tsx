@@ -7,9 +7,14 @@ import { middleOf } from './outline.ts';
 
 const outlineOf = (photo: KitPhoto, bag: string | null): string | undefined => photo.outlines.find((o) => o.bag === bag)?.path;
 
+/** Two arrows going round. */
+const TurnIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.5L20.5 9M20.5 4v5h-5M20 13a8 8 0 0 1-14 4.5L3.5 15M3.5 20v-5h5" /></svg>
+);
+
 /**
  * The photo of it all packed, and what is in each bag. Touch a bag, on the photo or in the list: it stays in daylight and the
- * rest goes dark. `bags`: those with something in them.
+ * rest goes dark. `bags`: those with something in them. Without any, a bike is not packed: these are only more photos of it.
  */
 export function Packed({ kit, bags, variant }: { kit: Kit; bags: Bag[]; variant: string | null }) {
   const [turned, setSide] = useState(0);
@@ -23,6 +28,8 @@ export function Packed({ kit, bags, variant }: { kit: Kit; bags: Bag[]; variant:
   const isThere = (name: string | null) => bags.some((b) => b.name === name);
   const bag = bags.find((b) => b.name === chosen) ?? null;
   const photo = kit.photos[side];
+  const isPacked = kit.describes === null || bags.length > 0;
+  const next = kit.photos[(side + 1) % kit.photos.length];
   const lit = isThere(over) ? over : (bag?.name ?? null);
 
   function choose(name: string | null) {
@@ -33,24 +40,23 @@ export function Packed({ kit, bags, variant }: { kit: Kit; bags: Bag[]; variant:
     if (name !== null && outlineOf(photo, name) === undefined && other >= 0) setSide(other);
   }
   function turn() {
-    const next = (side + 1) % kit.photos.length;
-    setSide(next);
+    setSide((side + 1) % kit.photos.length);
     setOver(null);
-    if (outlineOf(kit.photos[next], chosen) === undefined) setChosen(null);
+    if (outlineOf(next, chosen) === undefined) setChosen(null);
   }
   const byMouse = (name: string | null) => (event: PointerEvent) => { if (event.pointerType === 'mouse') setOver(name); };
   const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { byKeys.current = true; choose(null); } };
 
   return (
-    <section className={bags.length === 0 ? 'packed is-alone' : 'packed'} aria-label="All of it packed" onKeyDown={onEscape}>
+    <section className={bags.length === 0 ? 'packed is-alone' : 'packed'} aria-label={isPacked ? 'All of it packed' : 'Photos'} onKeyDown={onEscape}>
       <div className="shot" style={{ '--shape': Math.max(1, photo.width / photo.height) } as CSSProperties}>
         {kit.photos.map((p, i) => (
           <div key={p.picture.large} className={i === side ? 'shot-side is-shown' : 'shot-side'}>
-            <Photo picture={p.picture} alt={[`${kit.name}, all packed`, p.title].filter(Boolean).join('. ')} sizes={bags.length === 0 ? '(max-width: 1220px) 100vw, 1180px' : '(max-width: 819px) 100vw, 775px'} isFirst={i === 0} />
+            <Photo picture={p.picture} alt={[isPacked ? `${kit.name}, all packed` : kit.name, p.title].filter(Boolean).join('. ')} sizes={bags.length === 0 ? '(max-width: 1220px) 100vw, 1180px' : '(max-width: 819px) 100vw, 775px'} isFirst={i === 0} />
           </div>
         ))}
         <Outlines key={side} photo={photo} bags={bags} chosen={bag?.name ?? null} lit={lit} onChoose={choose} byMouse={byMouse} />
-        {kit.photos.length > 1 && <button type="button" className="turn" onClick={turn}>{kit.photos[(side + 1) % kit.photos.length].title ?? 'The other side'}</button>}
+        {kit.photos.length > 1 && <button type="button" className="turn" onClick={turn}><TurnIcon />{next.title === null ? 'See the other side' : `See it: ${next.title}`}</button>}
       </div>
       {bags.length > 0 && <Inside kit={kit} bags={bags} bag={bag} variant={variant} byKeys={byKeys} onChoose={choose} byMouse={byMouse} />}
     </section>

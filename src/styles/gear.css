@@ -35,7 +35,7 @@
 .shot-side { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.2s; }
 .shot-side.is-shown { opacity: 1; visibility: visible; }
 .shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.shot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.shot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .shot .dark { fill: #07080a; opacity: 0; transition: opacity 0.25s; }
 .shot .is-lit .dark { opacity: 0.74; }
 .shot .bag { fill: #0000; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -45,8 +45,9 @@
 .dot-middle { fill: #fff; stroke: #000a; stroke-width: 3; }
 .dot-ring { fill: none; stroke: #fff; stroke-width: 3; opacity: 0.75; }
 .shot .is-lit .dot { opacity: 0; }
-.gear .turn { position: absolute; left: 16px; top: 16px; padding: 8px 15px; border-radius: 99px; background: #0e0f11d0; font-size: 14.5px; font-weight: 600; }
+.gear .turn { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; padding: 8px 15px 8px 12px; border-radius: 99px; background: #0e0f11d0; font-size: 14.5px; font-weight: 600; }
 .gear .turn:hover { background: #26282e; }
+.turn svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* as high as the photo beside it */
 .inside { position: absolute; grid-column: 2; inset: 0; padding: 22px 24px; overflow: auto; scrollbar-width: thin; scrollbar-color: #444 #0000; }

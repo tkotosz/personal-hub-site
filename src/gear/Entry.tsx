@@ -7,7 +7,9 @@ import { Link } from '../router.tsx';
 /** A kit at a glance: in the list of them, and the bike a kit is about on its own page (`isOwnPage`). Without a photo its weight stands there. */
 export function Entry({ kit, isOwnPage = false, isFirst }: { kit: KitListed | Kit; isOwnPage?: boolean; isFirst: boolean }) {
   const it = kit.describes;
-  const picture = it?.picture ?? kit.photos[0]?.picture ?? null;
+  const own = it?.picture ?? null;
+  const picture = own ?? kit.photos[0]?.picture ?? null;
+  const alt = own === null && kit.photos[0]?.title ? `${kit.name}. ${kit.photos[0].title}` : kit.name;
   const weight = kitWeight(kit);
   const number = it === null ? shortSum(carriedOf(sumOf(kit.sums, firstVariant(kit)))) : weight;
   const facts = [...(it !== null && weight !== '' ? [{ name: 'Weight', value: weight }] : []), ...kit.facts];
@@ -15,7 +17,7 @@ export function Entry({ kit, isOwnPage = false, isFirst }: { kit: KitListed | Ki
   return (
     <article className={picture === null && number === '' ? 'kit-entry is-bare' : 'kit-entry'}>
       {picture !== null
-        ? <Photo picture={picture} alt={kit.name} sizes="(max-width: 819px) 92vw, 680px" isFirst={isFirst} />
+        ? <Photo picture={picture} alt={alt} sizes="(max-width: 819px) 92vw, 680px" isFirst={isFirst} />
         : number !== '' && <p className="kit-number num" aria-hidden="true">{number}</p>}
       <div>
         {made !== '' && <p className="kit-made">{made}</p>}
