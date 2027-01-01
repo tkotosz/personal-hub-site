@@ -68,6 +68,12 @@ it('counts what a trail costs', () => {
   expect(measured(parse(operations.trail.text)).cost).toBe(1 + 1 + 3 + 40 * 6 + 250 + 60 * (1 + 10 + 5 + 40));
 });
 
+it('counts what lakes cost', () => {
+  // 20 lakes with their sums; 3 pages with their sums and covers (2); a page with its sums, cover (3) and 40 laps of 10 photos (3 each)
+  expect(measured(parse(operations.lakes.text)).cost).toBe(1 + 20 * 2 + 3 * (1 + 1 + 2));
+  expect(measured(parse(operations.lake.text)).cost).toBe(1 + 1 + 3 + 40 * (1 + 10 * 3));
+});
+
 it('counts what a kit costs', () => {
   // what it describes with its weight, picture and 10 other kits; 30 facts; 6 sums; 30 groups of 6 sums and 10 lines (3 each); 30 bags of 6 sums; 2 photos of 30 outlines
   const head = 1 + (1 + 1 + 1 + 10) + 30 + 6;
@@ -76,5 +82,5 @@ it('counts what a kit costs', () => {
 });
 
 it('every query is one the site asks', () => {
-  expect(Object.keys(operations)).toEqual(['address', 'adventures', 'countries', 'head', 'kit', 'kits', 'numbers', 'places', 'plans', 'routes', 'trail', 'trip']);
+  expect(Object.keys(operations)).toEqual(['address', 'adventures', 'countries', 'head', 'kit', 'kits', 'lake', 'lakes', 'numbers', 'places', 'plans', 'routes', 'trail', 'trip']);
 });

@@ -29,9 +29,10 @@ export function AdventurePage({ slug, parts, path, first }: { slug: string; part
     if (current !== undefined && current !== slug) navigate(adventurePath(current), true);
   }, [current, slug]);
 
-  if (address.state === 'here' && address.data.publicAddress === null) return <NotFound parts={parts} path={path} />;
+  // a lake has no page here yet
+  if (address.state === 'here' && (address.data.publicAddress === null || kind === 'LAKE')) return <NotFound parts={parts} path={path} />;
   if (address.state === 'failed') return <Failed parts={parts} path={path} retry={address.retry} />;
-  if (kind === undefined || current !== slug) return <Waiting parts={parts} path={path} opening={opening} />;
+  if (kind === undefined || kind === 'LAKE' || current !== slug) return <Waiting parts={parts} path={path} opening={opening} />;
   return <Shown slug={slug} kind={kind} parts={parts} path={path} opening={opening} />;
 }
 

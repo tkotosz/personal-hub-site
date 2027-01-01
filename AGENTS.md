@@ -30,8 +30,10 @@ public field that has to be live first.
 
 `mock/main.ts` runs the site's own server with the API and its pictures on the same address. `mock/data.ts` has the invented
 adventures, planned trips and places; every query runs against `schema/public.graphql`. `?mock=<scenario>` in any address chooses what the API
-answers (kept in the cookie `mock`): `full`, `empty`, `one` (one finished trip, no places), `down`. Only `full` and `down` have the
-owner's own words, invented in `mock/texts.ts`. `/adventures/lantern-trail` is an earlier address. `mock/gear.ts` has the invented
+answers (kept in the cookie `mock`): `full`, `lakes` (as `full`, without the page of a lake), `lake` (as `full`, without the list of lakes), `empty`, `one` (one finished
+trip, no places, no lakes), `down`. `empty` and `one` are without the owner's own words, invented in `mock/texts.ts`. `/adventures/lantern-trail` is an earlier address. `mock/lakes.ts` has
+eight invented lakes, one of them with a page; `/adventures/laps-of-mirror-lake` is its earlier address. They and `mock/water.ts`, which draws them, are
+the same as in the mock of personal-hub-admin. `mock/gear.ts` has the invented
 kits, with photos drawn from the same outlines the API gives; `/gear/two-nights-by-bike` is an earlier address.
 
 ## Layout

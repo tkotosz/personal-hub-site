@@ -74,6 +74,10 @@ same one on its own page: there the server says which, as the page does not load
 are. The public API says no more of them, so they have no page, are no links and are not on the map. They are a question of their own
 (`plans`): without an answer, or without any, the home page is as it is without them and says nothing about it.
 
+**Lakes** are two things on the site, each with a switch of its own: the list of those worth riding around (`publicLakes`), and the page of one with its
+laps (`publicLakePages` for the cards, `publicLakePage`). They are questions of their own (`operations/lakes.graphql`, `lake.graphql`). A lake is never
+among the adventures, but its page is below `/adventures/`, so `publicAddress` says `LAKE`. Only the queries and the mock are here yet: no page asks.
+
 **Cards and map** light up together: whichever of the two the mouse or the focus is on, the home page and the list of `/map` know it
 as `lit` and tell the other.
 

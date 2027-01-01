@@ -1,4 +1,5 @@
 import type { Adventure, Area, Outing, Peak, Photo, Picture, Plan, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
+import { mockLakes } from './lakes.ts';
 import { block, encoded, heights, pictureName, way, type Place } from './world.ts';
 
 /**
@@ -146,6 +147,7 @@ export function mockData(origin: string) {
     plans,
     trips: [heron, kettle],
     trails: [lantern, goose, duck],
+    lakes: mockLakes(photo),
     /** Addresses adventures had before. */
     moved: { 'lantern-trail': 'lantern-way', 'kettle-2026': 'copper-kettle-way-2026' } as Record<string, string>,
     places: { countryCount: countries.length, townCount: townAreas.length, summitCount: peaks.length, countries, regions, towns: townAreas, summits: peaks },

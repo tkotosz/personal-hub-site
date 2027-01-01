@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { buildSchema, graphql } from 'graphql';
 import type { Operation } from '../server/operations.ts';
-import type { Trail, Trip } from '../shared/answers.ts';
+import type { LakePage, Trail, Trip } from '../shared/answers.ts';
 import { mockData, type MockData } from './data.ts';
 import { mockKits } from './gear.ts';
 import { pictureSvg } from './world.ts';
@@ -15,6 +15,8 @@ import { pictureSvg } from './world.ts';
 export const SCENARIOS = {
   full: 'everything there is',
   empty: 'nothing is on the site yet, not even a word of its owner, and the map is not shown',
+  lakes: 'everything there is, but no page of a lake',
+  lake: 'everything there is, but not the list of lakes',
   one: 'one finished trip, without the places on the map, the gear and a word of its owner',
   down: 'the API gives no answer',
 };
@@ -27,24 +29,33 @@ const CLIP = readFileSync(fileURLToPath(new URL('./clip.webm', import.meta.url))
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('../schema/public.graphql', import.meta.url)), 'utf8'), { assumeValidSDL: true });
 
 /** The server alone asks for it. */
-const withPreview = (it: Trip | Trail | undefined) => (it === undefined ? null : { ...it, preview: it.cover?.picture.small.replace(/small$/, 'preview') ?? null });
+const withPreview = (it: Trip | Trail | LakePage | undefined) => (it === undefined ? null : { ...it, preview: it.cover?.picture.small.replace(/small$/, 'preview') ?? null });
+
+/** With the words of its owner. */
+export const isWritten = (scenario: Scenario): boolean => scenario === 'down' || isFull(scenario);
+const isFull = (scenario: Scenario): boolean => scenario === 'full' || scenario === 'lakes' || scenario === 'lake';
 
 function rootOf(data: MockData, { kits, moved }: ReturnType<typeof mockKits>, scenario: Scenario) {
-  const adventures = scenario === 'full' ? data.adventures : scenario === 'one' ? data.adventures.filter((a) => a.slug === 'copper-kettle-way-2026') : [];
+  const adventures = isFull(scenario) ? data.adventures : scenario === 'one' ? data.adventures.filter((a) => a.slug === 'copper-kettle-way-2026') : [];
+  const lakePages = scenario === 'lakes' || !isFull(scenario) ? [] : [data.lakes.page];
+  const listed = { ...data.lakes.list, lakes: data.lakes.list.lakes.map((l) => ({ ...l, pageSlug: lakePages.find((p) => p.slug === l.pageSlug)?.slug ?? null })) };
   const isHere = (slug: string) => adventures.some((a) => a.slug === slug);
   return {
     publicAdventures: adventures,
-    publicPlans: scenario === 'full' ? data.plans : [],
+    publicPlans: isFull(scenario) ? data.plans : [],
     publicAddress({ slug }: { slug: string }) {
-      const now = data.moved[slug] ?? slug;
-      return adventures.find((a) => a.slug === now) ?? null;
+      const now = data.moved[slug] ?? (slug === data.lakes.moved ? data.lakes.page.slug : slug);
+      return adventures.find((a) => a.slug === now) ?? lakePages.map((p) => ({ slug: p.slug, kind: 'LAKE' })).find((p) => p.slug === now) ?? null;
     },
     publicTrip: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trips.find((t) => t.slug === slug)) : null),
     publicTrail: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trails.find((t) => t.slug === slug)) : null),
-    publicPlaces: scenario === 'full' ? data.places : null,
-    publicRoutes: scenario === 'full' ? data.routes : null,
-    publicKits: scenario === 'full' ? kits : [],
-    publicKit: ({ slug }: { slug: string }) => (scenario === 'full' ? (kits.find((k) => k.slug === (moved[slug] ?? slug)) ?? null) : null),
+    publicLakes: isFull(scenario) && scenario !== 'lake' ? listed : null,
+    publicLakePages: lakePages,
+    publicLakePage: ({ slug }: { slug: string }) => withPreview(lakePages.find((p) => p.slug === slug)),
+    publicPlaces: isFull(scenario) ? data.places : null,
+    publicRoutes: isFull(scenario) ? data.routes : null,
+    publicKits: isFull(scenario) ? kits : [],
+    publicKit: ({ slug }: { slug: string }) => (isFull(scenario) ? (kits.find((k) => k.slug === (moved[slug] ?? slug)) ?? null) : null),
   };
 }
 

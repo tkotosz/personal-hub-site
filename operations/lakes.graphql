@@ -1,0 +1,49 @@
+# The lakes worth riding around, and those with a page of their own: for their cards and the list. By itself, so that nothing else on the home page fails with it.
+query Lakes {
+  publicLakes {
+    title
+    text
+    lakes {
+      name
+      loopMeters
+      outline
+      way
+      sums {
+        ...Sums
+      }
+      pageSlug
+    }
+  }
+  publicLakePages {
+    slug
+    name
+    text
+    loopMeters
+    outline
+    way
+    sums {
+      ...Sums
+    }
+    cover {
+      caption
+      picture {
+        small
+        large
+        width
+        height
+      }
+    }
+  }
+}
+
+fragment Sums on PublicLapSums {
+  count
+  distanceMeters
+  durationSeconds
+  fastestSeconds
+  elevationGainMeters
+  firstFrom
+  firstTo
+  lastTo
+  rideMeters
+}
