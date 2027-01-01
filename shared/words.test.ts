@@ -22,3 +22,8 @@ it('writes them as the kit does', () => {
   }
   for (const [done, all] of [[0, 100], [1, 1000], [512, 1000], [999, 1000], [1000, 1000], [5, 0]]) expect(words.percent(done, all)).toBe(kit.percent(done, all));
 });
+
+it('cuts a sentence after its commas, but no number', () => {
+  expect(words.clausesOf('By foot, by bike, and 1,500 m up.')).toEqual(['By foot,', 'by bike,', 'and 1,500 m up.']);
+  expect(words.clausesOf('By foot.')).toEqual(['By foot.']);
+});

@@ -46,6 +46,15 @@ test('the home page fits on the smallest phone', async (t) => {
   await fits(page, 'the home page');
 });
 
+test('a line of the intro ends after its comma', async (t) => {
+  for (const viewport of [PHONE, WIDE]) {
+    const { page } = await open(t, '/', { viewport });
+    const clauses = await page.locator('.intro p span').evaluateAll((all) => all.map((e) => [e.textContent, e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)]));
+    assert.deepEqual(clauses.map(([text, lines]) => [text, Math.round(lines)]), [['Slow ways to the sea,', 1], ['and small programs for the evenings.', 1]]);
+    await page.context().close();
+  }
+});
+
 test('without JavaScript there is the name, the intro and the menu', async (t) => {
   const { page } = await open(t, '/', { javaScriptEnabled: false });
   await page.getByRole('heading', { level: 1, name: SITE.name }).waitFor();

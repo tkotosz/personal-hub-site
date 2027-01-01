@@ -2,7 +2,7 @@ import { SITE } from '../content/site.ts';
 import type { Head, Kit, KitListed, Line } from '../shared/answers.ts';
 import { detailsOf, kitWeight, makeOf, sumShown, weightShown } from '../shared/gear.ts';
 import { kitPath, menuOf, numbersShown, PAGE_DATA_ID, tabsOf, type MenuItem, type PageData, type Parts } from '../shared/pages.ts';
-import { kilometers, percent, spanOf } from '../shared/words.ts';
+import { clausesOf, kilometers, percent, spanOf } from '../shared/words.ts';
 
 /** The places in index.html where the server puts what is of one page. */
 export const HEAD_MARK = '<!--head-->';
@@ -83,7 +83,7 @@ const menu = (parts: Parts, path: string): string => {
 export function firstOfHome(parts: Parts, data: PageData): string {
   const numbers = numbersShown(data.numbers);
   return (
-    `<header class="hero${parts.map ? '' : ' is-bare'}">${menu(parts, '/')}<div class="intro" id="content"><h1>${escaped(SITE.name)}</h1>${data.texts.intro === null ? '' : `<p>${escaped(data.texts.intro)}</p>`}`
+    `<header class="hero${parts.map ? '' : ' is-bare'}">${menu(parts, '/')}<div class="intro" id="content"><h1>${escaped(SITE.name)}</h1>${data.texts.intro === null ? '' : `<p>${clausesOf(data.texts.intro).map((c) => `<span>${escaped(c)}</span>`).join(' ')}</p>`}`
     + (numbers.length === 0 ? '' : `<div class="numbers">${numbers.map(({ href, number, text }) => `<a href="${href}"><b class="num">${number}</b>${text}</a>`).join('')}</div>`)
     + '</div></header>'
   );

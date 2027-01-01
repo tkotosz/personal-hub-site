@@ -4,6 +4,7 @@ import type { Adventure } from '../../shared/answers.ts';
 import { colorsOf } from '../../shared/colors.ts';
 import { adventurePath, numbersShown, partsOf } from '../../shared/pages.ts';
 import { saidIn } from '../../shared/said.ts';
+import { clausesOf } from '../../shared/words.ts';
 import { useAsked } from '../api.ts';
 import { Footer } from '../Footer.tsx';
 import { isFirstFlight, rememberFlight } from '../home/flight.ts';
@@ -56,7 +57,7 @@ export function Home() {
         <Menu parts={parts} path="/" />
         <div className="intro" id="content">
           <h1>{SITE.name}</h1>
-          {texts.intro !== null && <p>{texts.intro}</p>}
+          {texts.intro !== null && <p>{clausesOf(texts.intro).map((c, i) => <Fragment key={i}>{i > 0 && ' '}<span>{c}</span></Fragment>)}</p>}
           {shown.length > 0 && (
             <div className="numbers">
               {shown.map(({ href, number, text }) => <Link key={text} href={href}><b className="num">{number}</b>{text}</Link>)}
