@@ -188,6 +188,16 @@ test('all kits, and the bike with what it is packed for', async (t) => {
   assert.equal(await page.title(), 'Weekend by bike · Tibor Kotosz');
 });
 
+test('the menu has room for its six items on the smallest phone too', async (t) => {
+  for (const width of [320, 359, 360, 390]) {
+    const { page } = await open(t, '/gear', { viewport: { width, height: 640 } });
+    await fits(page, `/gear at ${width}`);
+    const [count, room] = await page.locator('.menu').evaluate((menu) => [menu.children.length, menu.getBoundingClientRect().right - menu.lastElementChild.getBoundingClientRect().right]);
+    assert.equal(count, 6);
+    assert.ok(room >= 4, `at ${width} the last item is ${room} px from the edge of the menu`);
+  }
+});
+
 test('without JavaScript it is a plain list with everything in it', async (t) => {
   const { page } = await open(t, WEEKEND, { javaScriptEnabled: false });
   const list = page.locator('.plain');

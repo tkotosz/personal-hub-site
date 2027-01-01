@@ -56,7 +56,11 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 @media (max-width: 819px) {
   .menu { width: auto; margin: 12px 12px 0; justify-content: space-between; gap: 0; font-size: 14.5px; }
   /* all six items beside each other, also on a narrow phone */
-  .menu a { padding: 7px clamp(3px, 4.6vw - 12px, 9px); }
+  .menu a { padding: 7px clamp(3px, 8.3vw - 26px, 9px); }
+}
+/* the smallest phones, and those set to show everything larger */
+@media (max-width: 359px) {
+  .menu { font-size: 13px; }
 }
 
 /* an adventure until its view has loaded: the menu is where the view has it, on wide screens above the story on the left */
