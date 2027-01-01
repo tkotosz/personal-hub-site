@@ -17,7 +17,7 @@ export function Entry({ kit, isOwnPage = false, isFirst }: { kit: KitListed | Ki
   return (
     <article className={picture === null && number === '' ? 'kit-entry is-bare' : 'kit-entry'}>
       {picture !== null
-        ? <Photo picture={picture} alt={alt} sizes="(max-width: 819px) 92vw, 680px" isFirst={isFirst} />
+        ? <Photo picture={picture} alt={alt} isFirst={isFirst} />
         : number !== '' && <p className="kit-number num" aria-hidden="true">{number}</p>}
       <div>
         {made !== '' && <p className="kit-made">{made}</p>}

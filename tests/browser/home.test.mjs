@@ -30,6 +30,19 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await page.getByText('1 to 5 May 2026', { exact: true }).waitFor();
   });
 
+  test(`the covers are sharp on a ${name}, whatever their shape`, async (t) => {
+    const { page } = await open(t, '/', { viewport, reducedMotion: 'reduce' });
+    const covers = page.locator('.cover img, .under-way img');
+    await covers.first().waitFor();
+    for (const image of await covers.all()) {
+      await image.scrollIntoViewIfNeeded();
+      const shown = await image.evaluate(async (e) => { await e.decode(); return { file: e.currentSrc, width: e.naturalWidth, height: e.naturalHeight, box: [e.clientWidth, e.clientHeight] }; });
+      assert.match(shown.file, /\/large$/);
+      assert.ok(shown.width >= shown.box[0] && shown.height >= shown.box[1], JSON.stringify(shown));
+    }
+    assert.match(await page.locator('.progress-last img').first().evaluate((e) => e.currentSrc), /\/small$/);
+  });
+
   test(`the menu and the intro do not move when the code starts, on a ${name}`, async (t) => {
     const look = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .intro')].map((e) => [e.outerHTML, JSON.stringify(e.getBoundingClientRect())]));
     for (const mock of ['full', 'empty', 'one']) {

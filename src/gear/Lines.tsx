@@ -36,7 +36,7 @@ export function Kind({ group, id, variant, hasSum, hasBags }: { group: Group; id
       <div>
         <h2>{group.name}</h2>
         {sum !== '' && <p className="sum num">{sum}</p>}
-        {shown !== undefined && <Photo picture={shown.picture} alt={shown.name} sizes="(max-width: 819px) 92vw, 375px" />}
+        {shown !== undefined && <Photo picture={shown.picture} alt={shown.name} />}
       </div>
       <ul>{lines.map((line, i) => <Row key={i} line={line} more={[...(isMixed && line.isWorn ? ['worn'] : []), ...(hasBags && line.bag !== null ? [line.bag] : [])]} />)}</ul>
     </section>
