@@ -72,6 +72,8 @@ export type TripDay = {
   towns: { name: string }[];
   summits: Omit<Peak, 'isPass'>[];
   photos: Photo[];
+  /** The large one of the day, by its `id`. Null: the owner chose none. */
+  mainPhotoId: string | null;
 };
 export type Trip = {
   slug: string;
@@ -113,6 +115,8 @@ export type Outing = {
   towns: Town[];
   summits: Summit[];
   photos: { photo: Photo; stage: number | null; alongMeters: number | null }[];
+  /** The large one of the outing, by its `id`. Null: the owner chose none. */
+  mainPhotoId: string | null;
 };
 export type TrailSource = { name: string; url: string };
 export type Trail = {

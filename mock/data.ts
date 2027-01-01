@@ -25,7 +25,7 @@ export function mockData(origin: string) {
   const day = (number: number, date: string, climb: number, activities: TripActivity[], more: Partial<TripDay> = {}): TripDay => ({
     number, day: date, title: null, note: null, sport: activities[0]?.sport ?? null,
     distanceMeters: activities.reduce((sum, a) => sum + a.distanceMeters, 0), durationSeconds: activities.reduce((sum, a) => sum + a.durationSeconds, 0), elevationGainMeters: climb,
-    activities, weather: null, towns: [], summits: [], photos: [], ...more,
+    activities, weather: null, towns: [], summits: [], photos: [], mainPhotoId: null, ...more,
   });
   const trip = (slug: string, name: string, text: string | null, cover: Photo | null, isOver: boolean, days: TripDay[]): Trip => ({
     slug, name, text, cover, days, state: isOver ? 'FINISHED' : 'ONGOING', from: days[0].day, to: isOver ? days.at(-1)!.day : null,
@@ -35,7 +35,7 @@ export function mockData(origin: string) {
   const kettle = trip('copper-kettle-way-2026', 'The Copper Kettle Way', 'From the old mill to the sea, with one hill in between that was <higher> than it looked & steeper.\nThe huts were all open.', photo('kettle-cover', 'Fog below, sun above', HILL), true, [
     day(1, '2026-05-01', 410, [activity('cycling', 'Morning ride', 62.4, 5.25, way(MILL, FERN), [210, 380, 120])], {
       title: 'Along the canal', note: 'Flat all morning. The bakery in Lower Whistle opens at six, and it is worth it.', weather: weather(13, 'PARTLY_CLOUDY'),
-      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), photo('k1c')],
+      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), photo('k1c')], mainPhotoId: photo('k1c').id,
     }),
     day(2, '2026-05-02', 980, [activity('hiking', 'Up Kettle Hill', 14.8, 6.5, way(FERN, HILL), [380, 1290, 40])], {
       title: 'Up Kettle Hill', note: 'Nothing to see for two hours, then everything.', weather: weather(9, 'FOG'), summits: [summit('Kettle Hill', 1345, HILL), summit('Goose Saddle', null, QUINCE, true)], photos: [photo('kettle-cover', 'Fog below, sun above', HILL), photo('k2b')],
@@ -55,7 +55,7 @@ export function mockData(origin: string) {
     route: encoded(way(from, to, km * 10)), heights: heights(low, high, top, km * 10 + 1),
   });
   const outing = (number: number, date: string, name: string, km: number, hours: number, climb: number | null, stages: number[], more: Partial<Outing> = {}): Outing =>
-    ({ number, day: date, name, sport: 'hiking', distanceMeters: km * 1000, durationSeconds: hours * 3600, elevationGainMeters: climb, note: null, stages, onTrailMeters: km * 940, towns: [], summits: [], photos: [], ...more });
+    ({ number, day: date, name, sport: 'hiking', distanceMeters: km * 1000, durationSeconds: hours * 3600, elevationGainMeters: climb, note: null, stages, onTrailMeters: km * 940, towns: [], summits: [], photos: [], mainPhotoId: null, ...more });
   /** Where a stage begins: how far along the trail stamps and photos are is measured from its start. */
   const startOf = (stages: TrailStage[], number: number) => stages.reduce((sum, s) => sum + (s.number < number ? s.distanceMeters : 0), 0);
   const trail = (slug: string, name: string, kind: Trail['kind'], text: string | null, source: Trail['source'], officialMeters: number | null, cover: Photo | null, stages: TrailStage[], stamps: [string, number, number, string | null][], outings: Outing[]): Trail => {
@@ -88,7 +88,7 @@ export function mockData(origin: string) {
     outing(2, '2025-10-04', 'On from the bakery', 14.9, 4, 240, [1], { sport: 'walking', towns: towns('Three Geese') }),
     outing(3, '2026-03-08', 'Two stages in a day', 38.1, 11, 905, [2, 3], {
       note: 'Up before the owls. The last hour was in the dark, and nobody minded.', towns: towns('Fernhollow', 'Quince'), summits: [summit('Owl Rock', 548, FERN)],
-      photos: [{ photo: photo('l3a', 'Owl Rock', [45.26, 5.46]), stage: 2, alongMeters: 27_000 }, { photo: photo('l3b', null, [45.33, 5.6], true), stage: 3, alongMeters: 42_100 }],
+      photos: [{ photo: photo('l3a', 'Owl Rock', [45.26, 5.46]), stage: 2, alongMeters: 27_000 }, { photo: photo('l3b', null, [45.33, 5.6], true), stage: 3, alongMeters: 42_100 }], mainPhotoId: photo('l3b').id,
     }),
     outing(4, '2026-04-18', 'Into the fog', 19.8, 5, null, [4], { photos: [{ photo: photo('l4a', null, [45.39, 5.81]), stage: 4, alongMeters: 61_100 }] }),
   ]);

@@ -11,6 +11,7 @@ it('gives the kit a trip as it draws it', () => {
   expect(PICTURES.small(photo)).toMatch(/^https:\/\/site\.test\/pictures\/[0-9a-f]{32}\/small$/);
   expect(PICTURES.large(trip.cover!)).toMatch(/\/large$/);
   expect(tripShown({ ...trips[0], cover: null }).cover).toBeNull();
+  expect(trip.days.map((d) => d.photos.findIndex((p) => p.id === d.mainPhotoId))).toEqual([2, -1, -1, -1, -1]);
 });
 
 it('gives the kit a trail in its own words', () => {
@@ -20,4 +21,5 @@ it('gives the kit a trail in its own words', () => {
   expect(trail.stamps[0]).toMatchObject({ name: 'The old mill', stampedOn: '2025-09-14' });
   expect(trail.outings[0].activity).toMatchObject({ name: 'First steps', distanceMeters: 10_400, elevationGainMeters: 260 });
   expect(trail.outings[2].photos[1].photo.height).toBe(1600);
+  expect(trail.outings[2].mainPhotoId).toBe(trail.outings[2].photos[1].photo.id);
 });
