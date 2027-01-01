@@ -25,3 +25,17 @@ it('gives the kit a trail in its own words', () => {
   expect(trail.outings[2].photos[1].photo.height).toBe(1600);
   expect(trail.outings[2].mainPhotoId).toBe(trail.outings[2].photos[1].photo.id);
 });
+
+it('gives the kit the times of a trip of one day, and where along the way its photos are', () => {
+  const trip = tripShown(trips.find((t) => t.slug === 'kettle-hill-in-a-day-2026')!);
+  expect(trip).toMatchObject({ timeZone: 'Europe/Paris' });
+  expect(trip.days[0].activities[0]).toMatchObject({ startedAt: '2026-06-13T03:48Z', endedAt: '2026-06-13T17:12Z' });
+  expect(trip.days[0].photos[1]).toMatchObject({ takenAt: '2026-06-13T06:10Z', alongMeters: 41_000 });
+});
+
+it('gives the kit no time of a longer trip', () => {
+  const longer = trips.find((t) => t.slug === 'copper-kettle-way-2026')!;
+  const trip = tripShown(longer);
+  expect(trip.timeZone).toBeUndefined();
+  expect(trip.days.flatMap((d) => [...d.activities.map((a) => a.startedAt), ...d.photos.map((p) => p.takenAt)]).every((time) => time === undefined)).toBe(true);
+});

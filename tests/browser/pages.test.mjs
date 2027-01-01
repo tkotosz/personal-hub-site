@@ -11,6 +11,7 @@ for (const [name, viewport] of [['small phone', SMALL], ['phone', PHONE], ['desk
   test(`every page fits on a ${name} and opens by its address`, async (t) => {
     for (const [path, title] of [
       ['/map', 'Map'], ['/sources', 'Sources'], ['/adventures/copper-kettle-way-2026', 'The Copper Kettle Way'], ['/adventures/heron-coast-2026', 'Winter on the Heron Coast'],
+      ['/adventures/kettle-hill-in-a-day-2026', 'Up Kettle Hill in a Day'],
       ['/adventures/lantern-way', 'The Lantern Way'], ['/adventures/goose-round', 'The Goose Round'], ['/adventures/duck-round', 'The Duck Round'],
     ]) {
       const { page, status } = await open(t, path, { viewport });
@@ -130,7 +131,7 @@ test('from far away the map does not ask for what is only seen closer in', async
 test('without WebGL the map page has the plain map', async (t) => {
   const { page } = await open(t, '/map', { viewport: WIDE, hasWebGl: false });
   const names = page.locator('.map-name');
-  assert.equal(await names.count(), 5);
+  assert.equal(await names.count(), 6);
   await page.getByRole('link', { name: 'Places' }).click();
   await page.locator('.region').first().waitFor({ state: 'attached' });
   assert.equal(await page.locator('.town').count(), 4);
@@ -139,7 +140,7 @@ test('without WebGL the map page has the plain map', async (t) => {
   assert.equal(await page.locator('.map-place').textContent(), 'Reedwick');
   assert.equal(await names.count(), 0);
   await page.getByRole('button', { name: 'Reedwick' }).click();
-  assert.equal(await names.count(), 5);
+  assert.equal(await names.count(), 6);
   await page.getByRole('link', { name: 'Summits' }).click();
   await page.getByRole('button', { name: 'Kettle Hill 1\u202f345 m' }).click();
   assert.equal(await page.locator('.map-place').textContent(), 'Kettle Hill');
@@ -266,7 +267,7 @@ test('a trail says who made it and where its files are, and has the color it has
 });
 
 test('nothing on an adventure is for its owner alone', async (t) => {
-  for (const path of ['/adventures/copper-kettle-way-2026', '/adventures/lantern-way']) {
+  for (const path of ['/adventures/copper-kettle-way-2026', '/adventures/kettle-hill-in-a-day-2026', '/adventures/lantern-way']) {
     for (const viewport of [PHONE, WIDE]) {
       const { page } = await open(t, path, { viewport, reducedMotion: 'reduce' });
       assert.doesNotMatch(await page.locator('#root').innerText(), /\bstamps\b|asked|declined|cover of|caption|edit/i);
@@ -315,7 +316,7 @@ test('the name and the text of an adventure stay from the first moment on', asyn
 test('the menu stays where it is when an adventure has loaded, beside its map', async (t) => {
   const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .menu a')].map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round).join(' ')));
   for (const viewport of [SMALL, PHONE, { width: 900, height: 800 }, { width: 1100, height: 800 }, { width: 1250, height: 800 }, WIDE]) {
-    for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one']]) {
+    for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one'], ['/adventures/kettle-hill-in-a-day-2026', '.trip', 'full']]) {
       const plain = await open(t, path, { viewport, mock, javaScriptEnabled: false });
       const { page } = await open(t, path, { viewport, mock });
       await page.locator(`${view} .menu`).waitFor();

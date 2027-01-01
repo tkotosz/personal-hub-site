@@ -44,6 +44,9 @@
 .cover figure::after, .under-way figure::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#0000, #000b); }
 .way { position: absolute; z-index: 1; left: 18px; bottom: 18px; width: calc(100% - 36px); height: 34%; overflow: visible; }
 .way path { fill: none; stroke: var(--c); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.climb { position: absolute; z-index: 1; inset: auto 0 0; display: block; width: 100%; height: 34%; overflow: visible; }
+.climb-ground { fill: color-mix(in srgb, var(--c) 62%, #0000); }
+.climb-line { fill: none; stroke: color-mix(in srgb, var(--c) 60%, #fff); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 22px; margin-top: 34px; }
 .cover figure { aspect-ratio: 4 / 5; }
 .cover h3 { margin-top: 15px; }
