@@ -24,13 +24,14 @@ export type SiteSettings = {
 };
 type Answer = { status: number; headers?: Record<string, string>; body: string | Buffer };
 
-/** Scripts, pictures and answers from here only; besides that nothing but the map's background. */
+/** Scripts, pictures, videos and answers from here only; besides that nothing but the map's background. */
 const POLICY = [
   "default-src 'none'",
   "script-src 'self'",
   "worker-src 'self'",
   // those MapLibre makes for itself
   "img-src 'self' data: blob:",
+  "media-src 'self'",
   `connect-src 'self' ${SITE.mapTiles}`,
   "style-src 'self'",
   "font-src 'self'",
