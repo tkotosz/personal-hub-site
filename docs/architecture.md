@@ -2,7 +2,7 @@
 
 ```
 browser ── the site's address ── proxy ─┬─ /graphql     → the public GraphQL API (saved queries only, by GET)
-                                        ├─ /pictures/…  → trips
+                                        ├─ /pictures/…  → trips (pictures, and the clips of videos)
                                         ├─ /gear/<32 hex>/… → inventory (pictures only)
                                         └─ the rest     → this server ── inside the hub ── the public GraphQL API
 ```
@@ -45,7 +45,7 @@ them from there: the menu goes by them everywhere, and the mock can have invente
 Words in the about text can lead somewhere (`shared/said.ts`). The app makes them links only once it knows that their page is on the site, so a text can name an
 adventure or a kit before it is there.
 
-**The policy** (`POLICY` in `server/site.ts`): scripts, pictures and answers from the site's own address only, and the map's background
+**The policy** (`POLICY` in `server/site.ts`): scripts, pictures, videos and answers from the site's own address only, and the map's background
 from the address in `content/site.ts`. MapLibre's worker is a file of the site (`src/kit.ts` says which), so there is no `blob:` for it.
 
 **Metrics:** `site_requests_total` by kind of page and status (never by address), `site_request_duration_seconds`,
@@ -114,7 +114,8 @@ so the app asks for nothing when it starts.
 The views of a trip and a trail and the map are the same as in the hub's admin app: they come from its package `@tkotosz/adventure-kit`
 (the folder `packages/adventure-kit` of personal-hub-admin; its `README.md` says what is in it). Only `src/kit.ts` and `src/kit/` know it:
 
-- `shown.ts` turns what the public API answers into what the views draw; `TripPage` and `TrailPage` put the site's menu and foot around them.
+- `shown.ts` turns what the public API answers into what the views draw, and says where the clip of a video is: beside its picture, and loaded
+  only when it is played; `TripPage` and `TrailPage` put the site's menu and foot around them.
 - `LiveMap.tsx` is the kit's map with the props of the site's.
 - `styles.ts` loads the kit's styles and, after them, what the site changes (`src/styles/kit.css`). They stay when one goes back to the home
   page, so the site has no class named as one of the kit's (`.trip…`, `.trail…`, `.adventure-label`).

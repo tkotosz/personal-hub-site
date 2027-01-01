@@ -16,7 +16,9 @@ export function mockData(origin: string) {
     return { small: `${address}/small`, large: `${address}/large`, width, height };
   };
   const photo = (name: string, caption: string | null = null, position: Place | null = null, isTall = false): Photo =>
-    ({ id: pictureName(`${name}-id`).slice(0, 12), isVideo: false, caption, position: position === null ? null : { latitude: position[0], longitude: position[1] }, picture: picture(name, isTall ? [1200, 1600] : undefined) });
+    ({ id: pictureName(`${name}-id`).slice(0, 12), isVideo: false, hasClip: false, caption, position: position === null ? null : { latitude: position[0], longitude: position[1] }, picture: picture(name, isTall ? [1200, 1600] : undefined) });
+  /** One without a clip is still waiting for it. */
+  const video = (name: string, hasClip: boolean): Photo => ({ ...photo(name), isVideo: true, hasClip });
   const towns = (...names: string[]): Town[] => names.map((name) => ({ name, isFirst: true }));
   const summit = (name: string, elevationMeters: number | null, [latitude, longitude]: Place, isPass = false): Summit => ({ name, isPass, elevationMeters, latitude, longitude, isFirst: true });
   const weather = (temperatureCelsius: number, sky: Weather['sky']): Weather =>
@@ -36,10 +38,10 @@ export function mockData(origin: string) {
   const kettle = trip('copper-kettle-way-2026', 'The Copper Kettle Way', 'From the old mill to the sea, with one hill in between that was <higher> than it looked & steeper.\nThe huts were all open.', photo('kettle-cover', 'Fog below, sun above', HILL), true, [
     day(1, '2026-05-01', 410, [activity('cycling', 'Morning ride', 62.4, 5.25, way(MILL, FERN), [210, 380, 120])], {
       title: 'Along the canal', note: 'Flat all morning. The bakery in Lower Whistle opens at six, and it is worth it.', weather: weather(13, 'PARTLY_CLOUDY'),
-      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), photo('k1c')], mainPhotoId: photo('k1c').id,
+      towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade'), photos: [photo('k1a', 'The kettle at the crossroads'), photo('k1b', null, GEESE, true), video('k1c', true)], mainPhotoId: photo('k1c').id,
     }),
     day(2, '2026-05-02', 980, [activity('hiking', 'Up Kettle Hill', 14.8, 6.5, way(FERN, HILL), [380, 1290, 40])], {
-      title: 'Up Kettle Hill', note: 'Nothing to see for two hours, then everything.', weather: weather(9, 'FOG'), summits: [summit('Kettle Hill', 1345, HILL), summit('Goose Saddle', null, QUINCE, true)], photos: [photo('kettle-cover', 'Fog below, sun above', HILL), photo('k2b')],
+      title: 'Up Kettle Hill', note: 'Nothing to see for two hours, then everything.', weather: weather(9, 'FOG'), summits: [summit('Kettle Hill', 1345, HILL), summit('Goose Saddle', null, QUINCE, true)], photos: [photo('kettle-cover', 'Fog below, sun above', HILL), video('k2b', false)],
     }),
     day(3, '2026-05-03', 0, []),
     day(4, '2026-05-04', 260, [activity('cycling', 'Down to the harbor', 48.2, 4, way(HILL, COPPER), [1290, 240, 0]), activity('open_water_swimming', 'A swim before dinner', 0.9, 0.5, [], [0, 0, 0])], { title: 'Down to the harbor', weather: weather(17, 'CLEAR'), towns: [{ name: 'Marmalade' }] }),

@@ -6,8 +6,8 @@ import type { Photo, Picture, Trail, Trip, Weather } from '../../shared/answers.
 /** What the public API gives, as the kit's views draw it. */
 type Shown = PhotoShown & { picture: Picture };
 
-/** The addresses of the pictures are in the answers, so there is nothing to load for them. */
-export const PICTURES: Pictures<Shown> = { small: ({ picture }) => picture.small, large: ({ picture }) => picture.large };
+/** The addresses of the pictures are in the answers, so there is nothing to load for them. The clip of a video is beside its picture. */
+export const PICTURES: Pictures<Shown> = { small: ({ picture }) => picture.small, large: ({ picture }) => picture.large, clip: ({ picture }) => picture.small.replace(/small$/, 'clip') };
 
 const photoShown = (photo: Photo): Shown => ({ ...photo, width: photo.picture.width, height: photo.picture.height });
 

@@ -202,6 +202,32 @@ test('the main photo of a day comes first', async (t) => {
   }
 });
 
+test('a video plays in its place after a tap, and nothing of it is loaded before', async (t) => {
+  for (const viewport of [PHONE, WIDE]) {
+    const { page, requests } = await open(t, '/adventures/copper-kettle-way-2026', { viewport, reducedMotion: 'reduce' });
+    const clips = () => requests.filter((u) => /\/clip$/.test(u.pathname)).length;
+    const viewer = page.getByRole('dialog');
+    const play = viewer.getByRole('button', { name: 'Play the video' });
+    await page.getByRole('region', { name: 'Day 1' }).getByRole('button', { name: 'Video' }).click();
+    await play.waitFor();
+    await page.waitForLoadState('networkidle');
+    assert.equal(clips(), 0);
+    await play.click();
+    await page.waitForFunction(() => document.querySelector('dialog video')?.currentTime > 0.2);
+    assert.equal(await viewer.locator('video').evaluate((v) => v.muted), true);
+    assert.deepEqual(await viewer.locator('video').boundingBox(), await viewer.locator('.trip-film').boundingBox(), 'all of it is to be seen, with its buttons');
+    assert.ok(clips() > 0);
+    await page.keyboard.press('ArrowLeft');
+    await viewer.getByText('2 of 3').waitFor();
+    await viewer.locator('video').waitFor({ state: 'detached' });
+    await page.goBack();
+    await viewer.waitFor({ state: 'detached' });
+    await page.getByRole('region', { name: 'Day 2' }).getByRole('button', { name: 'Video' }).click();
+    await viewer.getByText('The video is not ready to play yet.').waitFor();
+    assert.equal(await play.count(), 0);
+  }
+});
+
 test('a trail says who made it and where its files are, and has the color it has on the map', async (t) => {
   const { page } = await open(t, '/adventures/lantern-way', { viewport: WIDE, reducedMotion: 'reduce' });
   await page.getByText('of 10 stamping points passed').waitFor();
