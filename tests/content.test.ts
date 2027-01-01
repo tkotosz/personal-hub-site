@@ -22,8 +22,11 @@ it('has the name of the owner nowhere in code or tests, so that another one only
   expect(files.filter((file) => readFileSync(file, 'utf8').includes(SITE.name))).toEqual([]);
 });
 
-it('says what was changed of the data whose license asks for it', () => {
+it('says what was changed of the data whose license asks for it, and links to that license', () => {
   const asking = SOURCES.filter((s) => /ODbL|CC BY/.test(s.text));
   expect(asking.map((s) => s.name)).toEqual(['OpenStreetMap', 'Open-Meteo']);
-  for (const { text, name } of asking) expect(text, name).toContain('What was changed: ');
+  for (const { text, name, license } of asking) {
+    expect(text, name).toContain('What was changed: ');
+    expect(license?.href, name).toMatch(/^https:\/\//);
+  }
 });

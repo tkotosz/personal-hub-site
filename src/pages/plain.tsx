@@ -14,10 +14,10 @@ export function Sources({ parts, path }: Props) {
       <main className="text-page" id="content">
         <h1>Sources</h1>
         <dl className="sources">
-          {SOURCES.map(({ name, href, text }) => (
+          {SOURCES.map(({ name, href, text, license }) => (
             <div key={name}>
               <dt>{href.startsWith('/') ? (parts.adventures ? <Link href={href}>{name}</Link> : name) : <a href={href}>{name}</a>}</dt>
-              <dd>{text}</dd>
+              <dd>{text}{license && <> License: <a href={license.href}>{license.name}</a>.</>}</dd>
             </div>
           ))}
         </dl>
