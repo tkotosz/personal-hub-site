@@ -84,6 +84,9 @@ export const slow = (page, address, ms) =>
     await route.continue().catch(() => {});
   });
 
+/** As with a font that is wider than the one of the tests' browser: that is a narrow one, and every computer has its own. */
+export const withWiderFont = (page) => page.evaluate(() => { for (const e of document.querySelectorAll('.menu')) e.style.letterSpacing = '0.06em'; });
+
 /** Nothing is wider than the window, and the whole menu is in it: what the map's page cuts off does not make it wider. */
 export async function fits(page, where) {
   const [wider, menu] = await page.evaluate(() => [

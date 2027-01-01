@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SITE } from '../../content/site.ts';
-import { APP, fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE } from './app.mjs';
+import { APP, fits, mapThere, open, PHONE, setUp, slow, SMALL, WIDE, withWiderFont } from './app.mjs';
 
 setUp();
 const h1 = (page) => page.getByRole('heading', { level: 1 });
@@ -143,6 +143,19 @@ test('without WebGL the map page has the plain map', async (t) => {
   assert.equal(await page.locator('.map-place').textContent(), 'Kettle Hill');
 });
 
+test('the menu is beside the list of the map, also on a tablet held upright and a phone held sideways', async (t) => {
+  for (const viewport of [{ width: 820, height: 1180 }, { width: 844, height: 390 }, { width: 900, height: 800 }]) {
+    const { page } = await open(t, '/map', { viewport });
+    for (const font of ['its font', 'a wider font']) {
+      const [menu, list] = [await page.locator('.menu').boundingBox(), await page.locator('.map-list').boundingBox()];
+      assert.ok(menu.x >= list.x + list.width, `it is over the list at ${viewport.width} with ${font}`);
+      await fits(page, `the map at ${viewport.width} with ${font}`);
+      await withWiderFont(page);
+    }
+    await page.context().close();
+  }
+});
+
 test('on a phone the list can be pulled over the map', async (t) => {
   const { page } = await open(t, '/map');
   const height = async () => (await page.locator('.map-list').boundingBox()).height;
@@ -239,13 +252,18 @@ test('the name and the text of an adventure stay from the first moment on', asyn
 
 test('the menu stays where it is when an adventure has loaded, beside its map', async (t) => {
   const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .menu a')].map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round).join(' ')));
-  for (const viewport of [SMALL, PHONE, { width: 900, height: 800 }, { width: 1100, height: 800 }, WIDE]) {
+  for (const viewport of [SMALL, PHONE, { width: 900, height: 800 }, { width: 1100, height: 800 }, { width: 1250, height: 800 }, WIDE]) {
     for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one']]) {
       const plain = await open(t, path, { viewport, mock, javaScriptEnabled: false });
       const { page } = await open(t, path, { viewport, mock });
       await page.locator(`${view} .menu`).waitFor();
-      assert.deepEqual(await menu(page), await menu(plain.page), `${path} at ${viewport.width}, ${mock}`);
-      if (viewport.width >= 900) assert.ok(await page.evaluate(() => document.querySelector('.menu').getBoundingClientRect().right <= document.querySelector('main').getBoundingClientRect().right), `it is over the map of ${path} at ${viewport.width}`);
+      for (const font of ['its font', 'a wider font']) {
+        const where = `${path} at ${viewport.width}, ${mock}, with ${font}`;
+        assert.deepEqual(await menu(page), await menu(plain.page), where);
+        await fits(page, where);
+        if (viewport.width >= 900) assert.ok(await page.evaluate(() => document.querySelector('.menu').getBoundingClientRect().right <= document.querySelector('main').getBoundingClientRect().right), `it is over the map of ${where}`);
+        for (const p of [page, plain.page]) await withWiderFont(p);
+      }
       await page.context().close();
       await plain.page.context().close();
     }

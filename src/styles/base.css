@@ -28,8 +28,11 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 .skip { position: fixed; z-index: 9; left: 12px; top: -60px; padding: 8px 16px; border-radius: 99px; background: #fff; color: #000; }
 .skip:focus { top: 12px; }
 
-.menu { position: relative; z-index: 3; display: flex; gap: 4px; width: fit-content; margin: 18px var(--edge) 0 auto; padding: 4px; border-radius: 99px; background: #0e0f11c0; border: 1px solid var(--line); font-size: 15px; }
-.menu a { padding: 6px 14px; border-radius: 99px; color: var(--soft); white-space: nowrap; }
+/* How wide the words are goes by the visitor's font. Where there is less room, the space beside them (--space) gets smaller, the same for every item, and
+   nothing reaches over what is beside the menu. The most room is what the list of /map leaves, on every page, so that the menu stays as it is between them. */
+.menu { --space: 14px; position: relative; z-index: 3; display: grid; grid-auto-flow: column; gap: 4px; width: max-content; max-width: calc(100vw - var(--edge) - 412px); margin: 18px var(--edge) 0 auto; padding: 4px; border-radius: 99px; background: #0e0f11c0; border: 1px solid var(--line); font-size: 15px; }
+.menu a { display: grid; grid-template-columns: minmax(2px, var(--space)) auto minmax(2px, var(--space)); padding: 6px 0; border-radius: 99px; color: var(--soft); white-space: nowrap; }
+.menu a::before { content: ''; }
 .menu a:hover, .menu [aria-current] { background: #ffffff14; color: #fff; }
 
 /* heard, and not seen */
@@ -54,15 +57,13 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 .no-script { padding: 20px var(--edge); color: var(--soft); }
 
 @media (max-width: 819px) {
-  .menu { width: auto; margin: 12px 12px 0; justify-content: space-between; gap: 0; font-size: 14.5px; }
-  /* all six items beside each other, also on a narrow phone */
-  .menu a { padding: 7px clamp(3px, 8.3vw - 26px, 9px); }
+  .menu { --space: 9px; width: auto; max-width: none; margin: 12px 12px 0; justify-content: space-between; gap: 0; font-size: 14.5px; }
+  .menu a { padding: 7px 0; }
 }
 @media (max-width: 819px) {
   .trip-bar .menu { flex: 1; }
   /* a few items stay together, as on wide screens, instead of at both ends */
-  .menu:not(:has(> :nth-child(5))) { flex: none; width: fit-content; margin-left: auto; }
-  .menu:not(:has(> :nth-child(5))) a { padding: 7px 12px; }
+  .menu:not(:has(> :nth-child(5))) { --space: 12px; flex: none; width: fit-content; margin-left: auto; }
 }
 /* the smallest phones, and those set to show everything larger */
 @media (max-width: 359px) {
@@ -71,12 +72,12 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.012em; font-weight: 
 
 /* an adventure until its view has loaded: the menu is where the view has it, on wide screens above the story on the left */
 @media (min-width: 900px) {
-  .opening .menu, .trip-bar .menu { margin: 18px 0 0; }
+  /* never over the map: in the column of a trail, also above a trip, as the page does not know yet which it is */
+  .opening .menu, .trip-bar .menu { flex: none; max-width: calc(min(500px, 40vw) - 34px - 10px); margin: 18px 0 0; }
   .opening .menu { margin-left: 34px; }
   .opening .text-page { width: 46%; margin: 0; padding: 24px 34px; }
 }
-/* all six beside each other in the column of a trail, which is narrower than that of a trip */
+/* the column is narrow there */
 @media (min-width: 900px) and (max-width: 1249px) {
   :is(.opening, .trip-bar) .menu { gap: 0; font-size: 13.5px; }
-  :is(.opening, .trip-bar) .menu a { padding: 6px clamp(5px, 3.3vw - 24px, 14px); }
 }
