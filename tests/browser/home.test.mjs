@@ -62,6 +62,18 @@ test('the light data is in the page, and is not asked for again', async (t) => {
   assert.equal(await page.locator('.problem').count(), 0);
 });
 
+test('words about the owner lead to what is on the site, and are only words when it is not', async (t) => {
+  const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
+  const about = page.locator('#about');
+  assert.match(await about.locator('p').first().textContent(), /^I walk The Lantern Way from one bakery .* by bike, and one day maybe around the moon\.$/);
+  assert.deepEqual(await about.locator('a').evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute('href')])), [
+    ['The Lantern Way', '/adventures/lantern-way'], ['bike', '/gear#bikes'], ['my programs', '/#projects'], ['the work of others', 'https://owls.example.org'],
+  ]);
+  await about.getByRole('link', { name: 'bike' }).click();
+  await page.waitForURL('**/gear#bikes');
+  await page.waitForFunction(() => document.getElementById('bikes')?.getBoundingClientRect().top < innerHeight);
+});
+
 test('a site with nothing on it yet', async (t) => {
   const { page, requests } = await open(t, '/', { mock: 'empty' });
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), SITE.name);

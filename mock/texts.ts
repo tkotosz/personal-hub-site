@@ -7,6 +7,9 @@ export const WRITTEN: Texts = {
     { name: 'Kettle Timer', text: 'Says when the tea is ready, and nothing else.', href: 'https://kettle.example.org' },
     { name: 'Owl Counter', text: 'Counts the owls of a night from the sound of it. So far there were three.', href: 'https://owls.example.org' },
   ],
-  about: ['I walk and ride from one bakery to the next, and write down which was the best.', 'This site draws itself: I only choose what is on it.'],
+  about: [
+    'I walk [The Lantern Way](/adventures/lantern-way) from one bakery to the next, or ride there by [bike](/gear#bikes), and one day maybe [around the moon](/adventures/around-the-moon).',
+    'This site draws itself: I only choose what is on it, with [my programs](/#projects) and [the work of others](https://owls.example.org).',
+  ],
 };
 export const UNWRITTEN: Texts = { intro: null, projects: [], about: [] };
