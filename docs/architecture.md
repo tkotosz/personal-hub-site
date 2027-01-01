@@ -40,6 +40,9 @@ while the API gives no answer it is a 503, as a list without the adventures or t
 **Files** in `/assets/` have a hash in their name and are kept for good; HTML is asked for every time. A file of an earlier version
 is a 404; the page that wanted it offers to load itself anew.
 
+**The owner's own words** (`TEXTS` in `content/site.ts`: intro, projects, about) are in the data of every page (`PageData.texts`), and the app takes
+them from there: the menu goes by them everywhere, and the mock can have invented ones. One that is not written is left out like any part without anything in it.
+
 **The policy** (`POLICY` in `server/site.ts`): scripts, pictures and answers from the site's own address only, and the map's background
 from the address in `content/site.ts`. MapLibre's worker is a file of the site (`src/kit.ts` says which), so there is no `blob:` for it.
 

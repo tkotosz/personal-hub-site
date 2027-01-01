@@ -16,7 +16,7 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await mapThere(page);
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
-      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round', 'Projects', 'Personal Hub', 'This site', 'About',
+      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
     await map.locator('.adventure-label:visible').first().waitFor();
@@ -29,7 +29,7 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
   });
 
   test(`the menu and the intro do not move when the code starts, on a ${name}`, async (t) => {
-    const look = (page) => page.evaluate(() => ['.menu', '.intro'].map((s) => [document.querySelector(s).outerHTML, JSON.stringify(document.querySelector(s).getBoundingClientRect())]));
+    const look = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .intro')].map((e) => [e.outerHTML, JSON.stringify(e.getBoundingClientRect())]));
     for (const mock of ['full', 'empty', 'one']) {
       const plain = await open(t, '/', { viewport, mock, javaScriptEnabled: false });
       const running = await open(t, '/', { viewport, mock });
@@ -63,15 +63,18 @@ test('the light data is in the page, and is not asked for again', async (t) => {
 
 test('a site with nothing on it yet', async (t) => {
   const { page, requests } = await open(t, '/', { mock: 'empty' });
-  assert.deepEqual(await headings(page), ['Projects', 'Personal Hub', 'This site', 'About']);
-  assert.deepEqual(await page.locator('.menu a').allTextContents(), ['Projects', 'About']);
-  assert.equal(await page.locator('.site-map, .numbers').count(), 0);
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Tibor Kotosz');
+  await page.getByRole('contentinfo').waitFor();
+  assert.deepEqual(await headings(page), []);
+  assert.equal(await page.locator('.menu, .intro p, .site-map, .numbers').count(), 0);
   assert.deepEqual(mapFiles(requests), []);
 });
 
-test('a site with one adventure', async (t) => {
+test('a site with one adventure and no word of its owner', async (t) => {
   const { page } = await open(t, '/', { mock: 'one', viewport: WIDE, reducedMotion: 'reduce' });
-  assert.deepEqual((await headings(page)).slice(0, 2), ['Finished', 'The Copper Kettle Way']);
+  assert.deepEqual(await headings(page), ['Finished', 'The Copper Kettle Way']);
+  assert.deepEqual(await page.locator('.menu a').allTextContents(), ['Map', 'Adventures']);
+  assert.equal(await page.locator('.intro p, #projects, #about').count(), 0);
   await page.locator('.adventure-label', { hasText: 'The Copper Kettle Way' }).waitFor();
   assert.equal(await page.locator('.adventure-label').count(), 1);
   assert.equal(await page.locator('.numbers').count(), 0);

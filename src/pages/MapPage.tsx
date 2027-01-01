@@ -7,6 +7,7 @@ import { shapesOf } from '../map/adventures.ts';
 import { SiteMap } from '../map/SiteMap.tsx';
 import type { Focus, PlaceKind, Point, Room } from '../map/types.ts';
 import { Menu } from '../Menu.tsx';
+import { pageData } from '../pageData.ts';
 import { Problem } from '../Problem.tsx';
 import { Link, navigate, useAddress, useTitle } from '../router.tsx';
 import { useMapData } from '../useMapData.ts';
@@ -28,7 +29,7 @@ export function MapPage() {
   const adventures = askedAdventures.data?.publicAdventures;
   const askedNumbers = useAsked('numbers');
   const numbers = askedNumbers.data?.publicPlaces;
-  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits);
+  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits, pageData.texts);
   const map = useMapData(adventures, numbers);
   const [lit, setLit] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);

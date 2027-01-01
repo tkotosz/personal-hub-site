@@ -30,13 +30,14 @@ public field that has to be live first.
 
 `mock/main.ts` runs the site's own server with the API and its pictures on the same address. `mock/data.ts` has the invented
 adventures and places; every query runs against `schema/public.graphql`. `?mock=<scenario>` in any address chooses what the API
-answers (kept in the cookie `mock`): `full`, `empty`, `one` (one finished trip, no map), `down`. `/adventures/lantern-trail` is an
-earlier address. `mock/gear.ts` has the invented kits, with photos drawn from the same outlines
-the API gives; `/gear/two-nights-by-bike` is an earlier address.
+answers (kept in the cookie `mock`): `full`, `empty`, `one` (one finished trip, no places), `down`. Only `full` and `down` have the
+owner's own words, invented in `mock/texts.ts`. `/adventures/lantern-trail` is an earlier address. `mock/gear.ts` has the invented
+kits, with photos drawn from the same outlines the API gives; `/gear/two-nights-by-bike` is an earlier address.
 
 ## Layout
 
-- `content/`: the texts and names that come from no service. `TODO(owner)`: what the owner still has to write.
+- `content/`: the texts and names that come from no service. `TODO(owner)`: what the owner still has to write, `null` or an empty list until then: its part is left out.
+  Never write something that only stands in for it; invented texts are in `mock/texts.ts`.
 - `operations/`: the saved queries, one file each; its name is the name in the code.
 - `schema/public.graphql`: the public API, put together from the public schemas of trips, explore, activities and inventory.
 - `shared/`: what the server and the app both use: the types of the answers, addresses, the menu, how numbers, days and

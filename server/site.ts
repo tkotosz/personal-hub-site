@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { SITE } from '../content/site.ts';
+import { SITE, type Texts } from '../content/site.ts';
 import { colorsOf } from '../shared/colors.ts';
 import { adventurePath, kitPath, pageOf, partsOf, type Page, type PageData, type Parts } from '../shared/pages.ts';
 import type { Ask } from './api.ts';
@@ -12,6 +12,8 @@ export type SiteSettings = {
   siteUrl: string;
   /** Whether search engines may show it. */
   isIndexed: boolean;
+  /** The owner's own words. */
+  texts: Texts;
   ask: Ask;
   files: Map<string, File>;
   /** index.html, with the marks of html.ts in it. */
@@ -46,7 +48,7 @@ const moved = (path: string, search: string): Answer => ({ status: 301, headers:
 const NOT_FOUND: Answer = { status: 404, headers: { ...TEXT, 'Cache-Control': 'no-store' }, body: 'Not found\n' };
 
 /** Answers every request to the site but those to the public API and for pictures, which the proxy leads elsewhere. */
-export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, hasPolicy = true }: SiteSettings) {
+export function createSite({ siteUrl, isIndexed, texts, ask, files, template, metrics, hasPolicy = true }: SiteSettings) {
   const common: Record<string, string> = {
     ...(hasPolicy ? { 'Content-Security-Policy': POLICY } : {}),
     'X-Content-Type-Options': 'nosniff',
@@ -59,24 +61,24 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
 
   async function known(): Promise<{ data: PageData; parts: Parts }> {
     const [adventures, numbers, kits] = await Promise.all([ask('adventures'), ask('numbers'), ask('kits')]);
-    const data: PageData = { adventures: adventures?.publicAdventures, numbers: numbers?.publicPlaces, kits: kits?.publicKits };
-    return { data, parts: partsOf(data.adventures, data.numbers, data.kits) };
+    const data: PageData = { texts, adventures: adventures?.publicAdventures, numbers: numbers?.publicPlaces, kits: kits?.publicKits };
+    return { data, parts: partsOf(data.adventures, data.numbers, data.kits, texts) };
   }
   const page = async (status: number, path: string, about: About, first: string, data: PageData, headers = {}): Promise<Answer> => ({
     status, headers: { ...HTML, ...headers }, body: pageHtml(await template(path), { about, first, data, siteUrl }),
   });
   async function missing(path: string): Promise<Answer> {
     const { data, parts } = await known();
-    return page(404, path, general(null, 'Not found'), firstOfPage(parts, path, 'Not found', 'There is nothing at this address.'), { ...data, isMissing: true });
+    return page(404, path, general(texts.intro, null, 'Not found'), firstOfPage(parts, path, 'Not found', 'There is nothing at this address.'), { ...data, isMissing: true });
   }
 
   async function adventure(slug: string, path: string, search: string): Promise<Answer> {
     const [head, listed] = await Promise.all([ask('head', { slug }), ask('kits')]);
     const kits = listed?.publicKits;
     // whoever looks at an adventure has the first two
-    const parts: Parts = { map: true, adventures: true, gear: (kits ?? []).length > 0 };
+    const parts: Parts = { ...partsOf(undefined, undefined, kits, texts), map: true, adventures: true };
     // The page still opens and asks for itself. The status tells a search engine to come back instead of keeping this title.
-    if (head === undefined) return page(503, path, general(null), firstOfPage(parts, path, SITE.name, null, 'opening'), { kits }, TRY_AGAIN);
+    if (head === undefined) return page(503, path, general(texts.intro, null), firstOfPage(parts, path, SITE.name, null, 'opening'), { texts, kits }, TRY_AGAIN);
     const address = head.publicAddress;
     if (address === null) return missing(path);
     if (address.slug !== slug) return moved(adventurePath(address.slug), search);
@@ -85,12 +87,12 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     const it = (head.publicTrip ?? head.publicTrail)!;
     // A trail has the color it has on the maps, which goes by all of them. The list is kept, so this hardly ever asks.
     const all = address.kind === 'TRIP' ? undefined : await ask('adventures');
-    return page(200, path, about, firstOfPage(parts, path, it.name, it.text, 'opening'), { kits, address, opening: { name: it.name, text: it.text, color: colorsOf(all?.publicAdventures ?? []).get(slug) } });
+    return page(200, path, about, firstOfPage(parts, path, it.name, it.text, 'opening'), { texts, kits, address, opening: { name: it.name, text: it.text, color: colorsOf(all?.publicAdventures ?? []).get(slug) } });
   }
 
   async function kit(slug: string, path: string, search: string): Promise<Answer> {
     const [answer, { data, parts }] = await Promise.all([ask('kit', { slug }), known()]);
-    if (answer === undefined) return page(503, path, general(null), firstOfPage(parts, path, SITE.name, null), data, TRY_AGAIN);
+    if (answer === undefined) return page(503, path, general(texts.intro, null), firstOfPage(parts, path, SITE.name, null), data, TRY_AGAIN);
     const it = answer.publicKit;
     if (it === null) return missing(path);
     if (it.slug !== slug) return moved(kitPath(it.slug), search);
@@ -115,15 +117,15 @@ export function createSite({ siteUrl, isIndexed, ask, files, template, metrics, 
     if (at.name === 'kit') return kit(at.slug, path, search);
     if (at.name === 'unknown') return missing(path);
     const { data, parts } = await known();
-    if (at.name === 'home') return page(200, path, general('/'), firstOfHome(parts, data), data);
-    if (at.name === 'sources') return page(200, path, general('/sources', 'Sources'), firstOfPage(parts, path, 'Sources', null), data);
+    if (at.name === 'home') return page(200, path, general(texts.intro, '/'), firstOfHome(parts, data), data);
+    if (at.name === 'sources') return page(200, path, general(texts.intro, '/sources', 'Sources'), firstOfPage(parts, path, 'Sources', null), data);
     if (at.name === 'gear') {
       if (data.kits?.length === 0) return missing(path);
-      return page(200, path, data.kits === undefined ? general('/gear', 'Gear') : aboutGear(data.kits), firstOfGear(parts, path, data.kits ?? []), data);
+      return page(200, path, data.kits === undefined ? general(texts.intro, '/gear', 'Gear') : aboutGear(data.kits), firstOfGear(parts, path, data.kits ?? []), data);
     }
     // Without an answer nobody knows whether there is a map.
     if (!parts.map && data.adventures !== undefined && data.numbers !== undefined) return missing(path);
-    return page(200, path, general('/map', 'Map'), firstOfPage(parts, path, 'Map', null), data);
+    return page(200, path, general(texts.intro, '/map', 'Map'), firstOfPage(parts, path, 'Map', null), data);
   }
 
   async function answered(request: IncomingMessage): Promise<[kind: string, answer: Answer]> {

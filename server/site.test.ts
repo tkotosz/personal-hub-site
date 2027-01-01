@@ -1,6 +1,7 @@
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
+import { UNWRITTEN, WRITTEN } from '../mock/texts.ts';
 import { publicApi } from './api.ts';
 import { metrics } from './metrics.ts';
 import { readOperations } from './operations.ts';
@@ -34,7 +35,7 @@ async function listening(server: Server): Promise<string> {
 
 type Answers = Record<string, unknown>;
 /** `answers`: by query; one that is missing gets an error, `hangs` never gets any. */
-async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, hangs = false } = {}) {
+async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, hangs = false, texts = WRITTEN } = {}) {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   const asked: { name: string; variables: unknown }[] = [];
   const api = await listening(createServer((incoming, response) => {
@@ -46,7 +47,7 @@ async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, han
   }));
   const counts = metrics();
   const address = await listening(createServer(createSite({
-    siteUrl: 'https://site.test', isIndexed, metrics: counts, template: () => TEMPLATE,
+    siteUrl: 'https://site.test', isIndexed, texts, metrics: counts, template: () => TEMPLATE,
     ask: publicApi({ url: `${api}/graphql`, operations, timeoutMs, onAsked: counts.asked }),
     files: new Map([['/assets/app-1a2b.js', { body: Buffer.from('1'), type: 'text/javascript', cache: 'public, max-age=31536000, immutable' }]]),
   })));
@@ -70,11 +71,25 @@ it('hands out the home page with name, intro, menu and what the app starts with'
   expect(text).toContain('<title>Tibor Kotosz</title>');
   expect(text).toContain('<link rel="canonical" href="https://site.test/" />');
   expect(text).toMatch(/<h1>Tibor Kotosz<\/h1>.*<b class="num">1\u202f200<\/b>towns/);
-  expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a>');
-  expect(dataIn(text)).toEqual({ adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
+  expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a><a href="/#about">About</a></nav>');
+  expect(text).toContain(`<h1>Tibor Kotosz</h1><p>${WRITTEN.intro}</p>`);
+  expect(text).toContain(`<meta name="description" content="${WRITTEN.intro}" />`);
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
 
   await Promise.all([get('/'), get('/map'), get('/sources')]);
   expect(asked.map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers']);
+});
+
+it('leaves out what the owner has not written', async () => {
+  const { get } = await site({ adventures, numbers, kits, head: head() }, { texts: UNWRITTEN });
+  const { text } = await get('/');
+  expect(text).toContain('<a href="/gear">Gear</a></nav>');
+  expect(text).toContain('<h1>Tibor Kotosz</h1><div class="numbers">');
+  for (const path of ['/', '/map', '/nothing']) expect((await get(path)).text, path).not.toMatch(/<meta (name|property)="(og:)?description"/);
+  expect((await get('/adventures/owl-rock')).text).toContain('<a href="/gear">Gear</a></nav>');
+  // and with nothing on the site either there is no menu
+  const bare = (await (await site({ adventures: { publicAdventures: [] }, numbers: { publicPlaces: null }, kits: { publicKits: [] } }, { texts: UNWRITTEN })).get('/')).text;
+  expect(bare).toContain('<header class="hero is-bare"><div class="intro" id="content"><h1>Tibor Kotosz</h1></div></header>');
 });
 
 it('says in the header what an adventure is', async () => {
@@ -94,7 +109,7 @@ it('says in the header what an adventure is', async () => {
   expect(text).toContain('<meta name="twitter:card" content="summary_large_image" />');
   expect(text).toContain('<meta property="og:url" content="https://site.test/adventures/owl-rock" />');
   expect(text).toContain('<h1>Owl Rock</h1><p>Up and down.</p>');
-  expect(dataIn(text)).toEqual({ kits: kits.publicKits, address: { slug: 'owl-rock', kind: 'TRIP' }, opening: { name: 'Owl Rock', text: 'Up and down.' } });
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, kits: kits.publicKits, address: { slug: 'owl-rock', kind: 'TRIP' }, opening: { name: 'Owl Rock', text: 'Up and down.' } });
 });
 
 it('describes an adventure without a text by its numbers', async () => {
@@ -205,13 +220,13 @@ it('goes out with the general title when the API fails', async () => {
   const home = await get('/');
   expect(home.status).toBe(200);
   expect(home.text).toContain('<h1>Tibor Kotosz</h1>');
-  expect(dataIn(home.text)).toEqual({});
+  expect(dataIn(home.text)).toEqual({ texts: WRITTEN });
   expect((await get('/map')).status).toBe(200);
   const adventure = await get('/adventures/owl-rock');
   expect(adventure.status).toBe(503);
   expect(adventure.headers['retry-after']).toBe('60');
   expect(adventure.text).toContain('<title>Tibor Kotosz</title>');
-  expect(dataIn(adventure.text)).toEqual({});
+  expect(dataIn(adventure.text)).toEqual({ texts: WRITTEN });
   const kit = await get('/gear/weekend-by-bike');
   expect([kit.status, kit.headers['retry-after']]).toEqual([503, '60']);
   expect(kit.text).toContain('<title>Tibor Kotosz</title>');

@@ -18,7 +18,7 @@ export function App({ missing, first }: { missing: string | null; first: PageDat
   const adventures = useAsked(isAdventure ? null : 'adventures');
   const numbers = useAsked(isAdventure ? null : 'numbers');
   const kits = useAsked('kits');
-  const known = partsOf(adventures.data?.publicAdventures, numbers.data?.publicPlaces, kits.data?.publicKits);
+  const known = partsOf(adventures.data?.publicAdventures, numbers.data?.publicPlaces, kits.data?.publicKits, first.texts);
   const parts = isAdventure ? { ...known, map: true, adventures: true } : known;
   useArrival(path, hash, [adventures, numbers, kits].filter((a) => a.state === 'waiting').length);
 

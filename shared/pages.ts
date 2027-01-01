@@ -1,3 +1,4 @@
+import type { Texts } from '../content/site.ts';
 import type { Address, Adventure, Kit, KitListed, Numbers } from './answers.ts';
 import { count } from './words.ts';
 
@@ -22,12 +23,14 @@ export const adventurePath = (slug: string): string => `/adventures/${slug}`;
 export const kitPath = (slug: string): string => `/gear/${slug}`;
 
 /** Which parts there are: one without anything in it is on no page and in no menu. */
-export type Parts = { map: boolean; adventures: boolean; gear: boolean };
+export type Parts = { map: boolean; adventures: boolean; gear: boolean; projects: boolean; about: boolean };
 
-export const partsOf = (adventures: Adventure[] | undefined, numbers: Numbers | null | undefined, kits: KitListed[] | undefined): Parts => ({
+export const partsOf = (adventures: Adventure[] | undefined, numbers: Numbers | null | undefined, kits: KitListed[] | undefined, texts: Texts): Parts => ({
   map: (numbers ?? null) !== null || (adventures ?? []).length > 0,
   adventures: (adventures ?? []).length > 0,
   gear: (kits ?? []).length > 0,
+  projects: texts.projects.length > 0,
+  about: texts.about.length > 0,
 });
 
 /** `current`: where one is, as `aria-current` has it: this page, or (`true`) one below it. */
@@ -40,8 +43,8 @@ export const menuOf = (parts: Parts, path: string): MenuItem[] =>
     ...(parts.map ? [{ href: '/map', text: 'Map' }] : []),
     ...(parts.adventures ? [{ href: '/#adventures', text: 'Adventures' }] : []),
     ...(parts.gear ? [{ href: '/gear', text: 'Gear' }] : []),
-    { href: '/#projects', text: 'Projects' },
-    { href: '/#about', text: 'About' },
+    ...(parts.projects ? [{ href: '/#projects', text: 'Projects' }] : []),
+    ...(parts.about ? [{ href: '/#about', text: 'About' }] : []),
   ].map((item) => ({ ...item, current: currentOf(item.href, path) }));
 
 /** The kits beside the title of each page about gear. Those about a bike are together on /gear, so they have one tab; one tab alone is none. */
@@ -70,6 +73,8 @@ export type Opening = { name: string; text: string | null; color?: string };
 
 /** What the server already knows when it hands out a page, as JSON in it: the app starts with it. What is missing it asks itself. */
 export type PageData = {
+  /** The owner's own words: in every page, as the menu goes by them. */
+  texts: Texts;
   adventures?: Adventure[];
   numbers?: Numbers | null;
   kits?: KitListed[];

@@ -8,6 +8,7 @@ import { metrics } from '../server/metrics.ts';
 import { readOperations } from '../server/operations.ts';
 import { createSite } from '../server/site.ts';
 import { isScenario, mockApi, SCENARIOS, type Scenario } from './api.ts';
+import { UNWRITTEN, WRITTEN } from './texts.ts';
 
 /**
  * The site on an invented API, no platform needed: the site's own server, with the API and its pictures on the same address, as
@@ -31,6 +32,7 @@ const siteOf = (scenario: Scenario) =>
   createSite({
     siteUrl: origin,
     isIndexed: process.env.INDEXED === 'true',
+    texts: scenario === 'full' || scenario === 'down' ? WRITTEN : UNWRITTEN,
     ask: publicApi({ url: `http://127.0.0.1:${port}/mock-api/${scenario}`, operations }),
     files: isBuilt ? readFiles(`${root}/dist`) : new Map(),
     template: (path) => (vite === null ? index() : vite.transformIndexHtml(path, index())),

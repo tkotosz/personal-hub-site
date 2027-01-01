@@ -15,12 +15,13 @@ export const escaped = (text: string): string =>
 export const embedded = (data: unknown): string => JSON.stringify(data).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 
 /** What a page says about itself, to a search engine and to whoever shows a link to it. `preview`: a JPEG as `PREVIEW` has it. */
-export type About = { title: string; description: string; path: string | null; preview: string | null; isArticle: boolean };
+export type About = { title: string; description: string | null; path: string | null; preview: string | null; isArticle: boolean };
 /** What the public API says of each picture for link previews. Only those: not everyone who shows a link can read WebP, as all others are. */
 const PREVIEW = { type: 'image/jpeg', width: '1200', height: '630' };
 
-export const general = (path: string | null, title: string | null = null): About => ({
-  title: title === null ? SITE.name : `${title} · ${SITE.name}`, description: SITE.intro, path, preview: null, isArticle: false,
+/** `intro`: the owner's sentence about the site, when there is one. */
+export const general = (intro: string | null, path: string | null, title: string | null = null): About => ({
+  title: title === null ? SITE.name : `${title} · ${SITE.name}`, description: intro, path, preview: null, isArticle: false,
 });
 
 const DESCRIPTION = 200;
@@ -45,7 +46,7 @@ export function aboutAdventure({ publicTrip: trip, publicTrail: trail }: Head, p
 }
 
 export const aboutGear = (kits: KitListed[]): About => ({
-  ...general('/gear', 'Gear'), description: shortened(`What I take along, and what it weighs: ${kits.map((k) => k.name).join(', ')}.`),
+  ...general(null, '/gear', 'Gear'), description: shortened(`What I take along, and what it weighs: ${kits.map((k) => k.name).join(', ')}.`),
 });
 
 /** Its own text, else what it is and weighs. No picture: a kit has none for previews. */
@@ -59,12 +60,12 @@ function headOf({ title, description, path, preview, isArticle }: About, siteUrl
   const meta = (kind: 'name' | 'property', key: string, content: string) => `<meta ${kind}="${key}" content="${escaped(content)}" />`;
   return [
     `<title>${escaped(title)}</title>`,
-    meta('name', 'description', description),
+    ...(description === null ? [] : [meta('name', 'description', description)]),
     ...(path === null ? [] : [`<link rel="canonical" href="${escaped(siteUrl + path)}" />`, meta('property', 'og:url', siteUrl + path)]),
     meta('property', 'og:type', isArticle ? 'article' : 'website'),
     meta('property', 'og:site_name', SITE.name),
     meta('property', 'og:title', title),
-    meta('property', 'og:description', description),
+    ...(description === null ? [] : [meta('property', 'og:description', description)]),
     ...(preview === null ? [] : [meta('property', 'og:image', preview), ...Object.entries(PREVIEW).map(([what, is]) => meta('property', `og:image:${what}`, is))]),
     meta('name', 'twitter:card', preview === null ? 'summary' : 'summary_large_image'),
   ].join('\n    ');
@@ -73,13 +74,16 @@ function headOf({ title, description, path, preview, isArticle }: About, siteUrl
 const links = (items: MenuItem[]): string =>
   items.map(({ href, text, current }) => `<a href="${escaped(href)}"${current === undefined ? '' : ` aria-current="${current}"`}>${escaped(text)}</a>`).join('');
 /** The menu as the app draws it (src/Menu.tsx): there before any code runs, and it must not move when the code does. */
-const menu = (parts: Parts, path: string): string => `<nav class="menu" aria-label="Menu">${links(menuOf(parts, path))}</nav>`;
+const menu = (parts: Parts, path: string): string => {
+  const items = menuOf(parts, path);
+  return items.length === 0 ? '' : `<nav class="menu" aria-label="Menu">${links(items)}</nav>`;
+};
 
 /** The top of the home page as the app draws it (src/pages/Home.tsx), without the map. */
 export function firstOfHome(parts: Parts, data: PageData): string {
   const numbers = numbersShown(data.numbers);
   return (
-    `<header class="hero${parts.map ? '' : ' is-bare'}">${menu(parts, '/')}<div class="intro" id="content"><h1>${escaped(SITE.name)}</h1><p>${escaped(SITE.intro)}</p>`
+    `<header class="hero${parts.map ? '' : ' is-bare'}">${menu(parts, '/')}<div class="intro" id="content"><h1>${escaped(SITE.name)}</h1>${data.texts.intro === null ? '' : `<p>${escaped(data.texts.intro)}</p>`}`
     + (numbers.length === 0 ? '' : `<div class="numbers">${numbers.map(({ href, number, text }) => `<a href="${href}"><b class="num">${number}</b>${text}</a>`).join('')}</div>`)
     + '</div></header>'
   );

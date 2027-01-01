@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { UNWRITTEN, WRITTEN } from '../mock/texts.ts';
 import type { KitListed } from './answers.ts';
 import { menuOf, numbersShown, pageOf, partsOf, tabsOf } from './pages.ts';
 
@@ -17,11 +18,13 @@ it('knows the addresses of the site', () => {
 
 it('leaves parts without anything in them out of the menu', () => {
   const texts = (path: string, ...of: Parameters<typeof partsOf>) => menuOf(partsOf(...of), path).map((i) => i.text);
-  expect(texts('/', [], null, [])).toEqual(['Projects', 'About']);
-  expect(texts('/', undefined, undefined, undefined)).toEqual(['Projects', 'About']);
-  expect(texts('/map', [], { countryCount: 1, townCount: 0, summitCount: 0 }, [])).toEqual(['Home', 'Map', 'Projects', 'About']);
-  expect(texts('/', [], null, [kit('a')])).toEqual(['Gear', 'Projects', 'About']);
-  const here = (path: string) => menuOf({ map: true, adventures: true, gear: true }, path).flatMap((i) => (i.current === undefined ? [] : [[i.text, i.current]]));
+  expect(texts('/', [], null, [], WRITTEN)).toEqual(['Projects', 'About']);
+  expect(texts('/', undefined, undefined, undefined, WRITTEN)).toEqual(['Projects', 'About']);
+  expect(texts('/map', [], { countryCount: 1, townCount: 0, summitCount: 0 }, [], WRITTEN)).toEqual(['Home', 'Map', 'Projects', 'About']);
+  expect(texts('/', [], null, [kit('a')], WRITTEN)).toEqual(['Gear', 'Projects', 'About']);
+  expect(texts('/map', [], null, [kit('a')], { ...UNWRITTEN, about: ['Hello.'] })).toEqual(['Home', 'Gear', 'About']);
+  expect(texts('/', [], null, [], UNWRITTEN)).toEqual([]);
+  const here = (path: string) => menuOf({ map: true, adventures: true, gear: true, projects: true, about: true }, path).flatMap((i) => (i.current === undefined ? [] : [[i.text, i.current]]));
   expect(here('/map')).toEqual([['Map', 'page']]);
   expect(here('/gear')).toEqual([['Gear', 'page']]);
   expect(here('/gear/weekend-by-bike')).toEqual([['Gear', 'true']]);

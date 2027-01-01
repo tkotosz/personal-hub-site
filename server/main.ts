@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { TEXTS } from '../content/site.ts';
 import { publicApi } from './api.ts';
 import { readFiles } from './files.ts';
 import { metrics } from './metrics.ts';
@@ -19,6 +20,7 @@ const server = createServer(
   createSite({
     siteUrl,
     isIndexed,
+    texts: TEXTS,
     ask: publicApi({ url: apiUrl, operations: readOperations(folder('operations')), onAsked: counts.asked }),
     files: readFiles(folder('dist')),
     template: () => template,

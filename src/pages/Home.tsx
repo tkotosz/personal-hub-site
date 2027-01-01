@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ABOUT, PROJECTS, SITE } from '../../content/site.ts';
+import { SITE } from '../../content/site.ts';
 import type { Adventure } from '../../shared/answers.ts';
 import { colorsOf } from '../../shared/colors.ts';
 import { adventurePath, numbersShown, partsOf } from '../../shared/pages.ts';
@@ -12,6 +12,7 @@ import { Cover, UnderWay } from '../home/TripCards.tsx';
 import { SiteMap } from '../map/SiteMap.tsx';
 import type { Room } from '../map/types.ts';
 import { Menu } from '../Menu.tsx';
+import { pageData } from '../pageData.ts';
 import { Problem } from '../Problem.tsx';
 import { Link, navigate, useTitle } from '../router.tsx';
 import { useMapData } from '../useMapData.ts';
@@ -25,10 +26,11 @@ const room = (width: number, height: number): Room =>
 /** A part is here only when it has something in it. The menu and the intro are the same as the server's (server/html.ts). */
 export function Home() {
   useTitle(null);
+  const { texts } = pageData;
   const asked = useAsked('adventures');
   const adventures = asked.data?.publicAdventures;
   const numbers = useAsked('numbers').data?.publicPlaces;
-  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits);
+  const parts = partsOf(adventures, numbers, useAsked('kits').data?.publicKits, texts);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers);
   const [isFlight] = useState(isFirstFlight);
@@ -52,7 +54,7 @@ export function Home() {
         <Menu parts={parts} path="/" />
         <div className="intro" id="content">
           <h1>{SITE.name}</h1>
-          <p>{SITE.intro}</p>
+          {texts.intro !== null && <p>{texts.intro}</p>}
           {shown.length > 0 && (
             <div className="numbers">
               {shown.map(({ href, number, text }) => <Link key={text} href={href}><b className="num">{number}</b>{text}</Link>)}
@@ -80,16 +82,20 @@ export function Home() {
             )}
           </div>
         )}
-        <section id="projects">
-          <h2>Projects</h2>
-          <ul className="projects">
-            {PROJECTS.map(({ name, text, href }) => <li key={href}><h3><a className="whole" href={href}>{name}</a></h3><p>{text}</p></li>)}
-          </ul>
-        </section>
-        <section id="about">
-          <h2>About</h2>
-          {ABOUT.map((text) => <p key={text}>{text}</p>)}
-        </section>
+        {parts.projects && (
+          <section id="projects">
+            <h2>Projects</h2>
+            <ul className="projects">
+              {texts.projects.map(({ name, text, href }) => <li key={href}><h3><a className="whole" href={href}>{name}</a></h3><p>{text}</p></li>)}
+            </ul>
+          </section>
+        )}
+        {parts.about && (
+          <section id="about">
+            <h2>About</h2>
+            {texts.about.map((text) => <p key={text}>{text}</p>)}
+          </section>
+        )}
       </main>
       <Footer />
     </>

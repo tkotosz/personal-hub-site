@@ -14,8 +14,8 @@ import { pictureSvg } from './world.ts';
  */
 export const SCENARIOS = {
   full: 'everything there is',
-  empty: 'nothing is on the site yet, and the map is not shown',
-  one: 'one finished trip, and the map is not shown',
+  empty: 'nothing is on the site yet, not even a word of its owner, and the map is not shown',
+  one: 'one finished trip, without the places on the map, the gear and a word of its owner',
   down: 'the API gives no answer',
 };
 export type Scenario = keyof typeof SCENARIOS;
