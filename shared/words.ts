@@ -28,3 +28,6 @@ export function percent(done: number, all: number): string {
   if (done <= 0 || all <= 0) return '0%';
   return done >= all ? '100%' : `${Math.min(99, Math.max(1, Math.round((100 * done) / all)))}%`;
 }
+
+/** A sentence cut after its commas: each piece stays on one line where there is room for it (`.intro p span`). */
+export const clausesOf = (sentence: string): string[] => sentence.split(/(?<=,) /);

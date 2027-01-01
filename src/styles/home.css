@@ -8,6 +8,8 @@
 .intro a { pointer-events: auto; }
 .intro h1 { font-size: clamp(46px, 6.6vw, 92px); line-height: 0.96; letter-spacing: -0.042em; margin-left: -0.04em; }
 .intro p { margin-top: 18px; font-size: 21px; line-height: 1.4; color: var(--soft); text-wrap: balance; }
+/* a line ends after a comma, not within a clause (clausesOf) */
+.intro p span { display: inline-block; }
 .numbers { display: flex; gap: 26px; margin-top: 24px; color: var(--muted); font-size: 15px; }
 .numbers b { margin-right: 5px; color: var(--text); font-size: 19px; }
 .numbers a:hover { color: #fff; }

@@ -76,7 +76,7 @@ it('hands out the home page with name, intro, menu and what the app starts with'
   expect(text).toContain('<link rel="canonical" href="https://site.test/" />');
   expect(text).toMatch(/<\/h1>.*<b class="num">1\u202f200<\/b>towns/);
   expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a><a href="/#about">About</a></nav>');
-  expect(text).toContain(`<h1>${NAME}</h1><p>${WRITTEN.intro}</p>`);
+  expect(text).toContain(`<h1>${NAME}</h1><p><span>Slow ways to the sea,</span> <span>and small programs for the evenings.</span></p>`);
   expect(text).toContain(`<meta name="description" content="${WRITTEN.intro}" />`);
   expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
 
