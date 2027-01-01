@@ -1,6 +1,7 @@
 import { SITE } from '../content/site.ts';
-import type { Head, Picture } from '../shared/answers.ts';
-import { menuOf, numbersShown, PAGE_DATA_ID, type PageData, type Parts } from '../shared/pages.ts';
+import type { Head, Kit, KitListed, Line } from '../shared/answers.ts';
+import { detailsOf, kitWeight, makeOf, sumShown, weightShown } from '../shared/gear.ts';
+import { kitPath, menuOf, numbersShown, PAGE_DATA_ID, tabsOf, type MenuItem, type PageData, type Parts } from '../shared/pages.ts';
 import { kilometers, percent, spanOf } from '../shared/words.ts';
 
 /** The places in index.html where the server puts what is of one page. */
@@ -13,11 +14,13 @@ export const escaped = (text: string): string =>
 /** JSON inside a script element: nothing in it may end the element. */
 export const embedded = (data: unknown): string => JSON.stringify(data).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 
-/** What a page says about itself, to a search engine and to whoever shows a link to it. */
-export type About = { title: string; description: string; path: string | null; picture: Picture | null; isArticle: boolean };
+/** What a page says about itself, to a search engine and to whoever shows a link to it. `preview`: a JPEG as `PREVIEW` has it. */
+export type About = { title: string; description: string; path: string | null; preview: string | null; isArticle: boolean };
+/** What the public API says of each picture for link previews. Only those: not everyone who shows a link can read WebP, as all others are. */
+const PREVIEW = { type: 'image/jpeg', width: '1200', height: '630' };
 
 export const general = (path: string | null, title: string | null = null): About => ({
-  title: title === null ? SITE.name : `${title} · ${SITE.name}`, description: SITE.intro, path, picture: null, isArticle: false,
+  title: title === null ? SITE.name : `${title} · ${SITE.name}`, description: SITE.intro, path, preview: null, isArticle: false,
 });
 
 const DESCRIPTION = 200;
@@ -38,10 +41,21 @@ export function aboutAdventure({ publicTrip: trip, publicTrail: trail }: Head, p
       ? `${spanOf(trip.from, trip.to)}, ${kilometers(trip.distanceMeters)}.`
       : `${percent(trail!.doneMeters, trail!.distanceMeters)} of ${kilometers(trail!.distanceMeters)} done.`;
   const text = it.text === null || it.text.trim() === '' ? facts : it.text;
-  return { title: `${it.name} · ${SITE.name}`, description: shortened(text), path, picture: it.cover?.picture ?? null, isArticle: true };
+  return { title: `${it.name} · ${SITE.name}`, description: shortened(text), path, preview: it.preview, isArticle: true };
 }
 
-function headOf({ title, description, path, picture, isArticle }: About, siteUrl: string): string {
+export const aboutGear = (kits: KitListed[]): About => ({
+  ...general('/gear', 'Gear'), description: shortened(`What I take along, and what it weighs: ${kits.map((k) => k.name).join(', ')}.`),
+});
+
+/** Its own text, else what it is and weighs. No picture: a kit has none for previews. */
+export function aboutKit(kit: Kit): About {
+  const facts = [kit.describes === null ? kit.groups.map((g) => g.name).join(', ') : [kit.describes.name, makeOf(kit.describes)].filter(Boolean).join(', '), kitWeight(kit)];
+  const text = (kit.text ?? '').trim() === '' ? `${facts.filter(Boolean).join(': ')}.` : kit.text!;
+  return { title: `${kit.name} · ${SITE.name}`, description: shortened(text), path: kitPath(kit.slug), preview: null, isArticle: true };
+}
+
+function headOf({ title, description, path, preview, isArticle }: About, siteUrl: string): string {
   const meta = (kind: 'name' | 'property', key: string, content: string) => `<meta ${kind}="${key}" content="${escaped(content)}" />`;
   return [
     `<title>${escaped(title)}</title>`,
@@ -51,14 +65,15 @@ function headOf({ title, description, path, picture, isArticle }: About, siteUrl
     meta('property', 'og:site_name', SITE.name),
     meta('property', 'og:title', title),
     meta('property', 'og:description', description),
-    ...(picture === null ? [] : [meta('property', 'og:image', picture.large ?? picture.small)]),
-    meta('name', 'twitter:card', picture === null ? 'summary' : 'summary_large_image'),
+    ...(preview === null ? [] : [meta('property', 'og:image', preview), ...Object.entries(PREVIEW).map(([what, is]) => meta('property', `og:image:${what}`, is))]),
+    meta('name', 'twitter:card', preview === null ? 'summary' : 'summary_large_image'),
   ].join('\n    ');
 }
 
+const links = (items: MenuItem[]): string =>
+  items.map(({ href, text, current }) => `<a href="${escaped(href)}"${current === undefined ? '' : ` aria-current="${current}"`}>${escaped(text)}</a>`).join('');
 /** The menu as the app draws it (src/Menu.tsx): there before any code runs, and it must not move when the code does. */
-const menu = (parts: Parts, path: string): string =>
-  `<nav class="menu" aria-label="Menu">${menuOf(parts, path).map(({ href, text, isHere }) => `<a href="${href}"${isHere ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav>`;
+const menu = (parts: Parts, path: string): string => `<nav class="menu" aria-label="Menu">${links(menuOf(parts, path))}</nav>`;
 
 /** The top of the home page as the app draws it (src/pages/Home.tsx), without the map. */
 export function firstOfHome(parts: Parts, data: PageData): string {
@@ -75,6 +90,43 @@ export const firstOfPage = (parts: Parts, path: string, title: string, text: str
   const main = `<main class="text-page" id="content"><h1>${escaped(title)}</h1>${text === null ? '' : `<p>${escaped(text)}</p>`}</main>`;
   return look === 'plain' ? menu(parts, path) + main : `<div class="opening">${menu(parts, path)}${main}</div>`;
 };
+
+/** The title and the tabs of every page about gear, as the app draws them (src/gear/GearTitle.tsx). */
+function gearTitle(kits: KitListed[], kit: Kit | null): string {
+  const tabs = tabsOf(kits, kit?.slug ?? null);
+  return (
+    `<header class="gear-title"><h1>Gear${kit === null ? '' : `<span class="unseen">: ${escaped(kit.name)}</span>`}</h1>`
+    + `${tabs.length === 0 ? '' : `<nav class="kit-tabs" aria-label="Kits">${links(tabs)}</nav>`}</header>`
+  );
+}
+/** All that is in the app's page as a plain list, for who has no JavaScript; it shows itself only when the app does not come (`.plain` in src/styles/gear.css). */
+const plain = (parts: string[]): string => (parts.length === 0 ? '' : `<div class="plain">${parts.join('')}</div>`);
+const link = (href: string, text: string): string => `<a href="${escaped(href)}">${escaped(text)}</a>`;
+const paragraph = (text: string | null): string => (text === null || text.trim() === '' ? '' : `<p>${escaped(text)}</p>`);
+
+/** /gear before its code runs: every kit with what it weighs. */
+export const firstOfGear = (parts: Parts, path: string, kits: KitListed[]): string =>
+  `${menu(parts, path)}${gearTitle(kits, null)}<main class="gear" id="content">${plain(
+    kits.map((k) => `<h2>${link(kitPath(k.slug), k.name)}</h2>${paragraph(kitWeight(k))}${paragraph(k.text)}`),
+  )}</main>`;
+
+/** A kit before its code runs: the text as the app draws it (src/pages/KitPage.tsx), and everything that is in it. */
+export function firstOfKit(parts: Parts, path: string, kits: KitListed[], kit: Kit): string {
+  const row = (line: Line) => {
+    const details = [makeOf(line), ...detailsOf(line), line.variant, line.isWorn && 'worn', line.bag].filter((x) => typeof x === 'string' && x !== '').join(', ');
+    const weight = line.weight === null ? '' : ` <span class="num">${weightShown(line.weight, line.quantity)}</span>`;
+    return `<li><b>${line.kitSlug === null ? escaped(line.name) : link(kitPath(line.kitSlug), line.name)}</b>${details === '' ? '' : ` ${escaped(details)}`}${weight}${paragraph(line.about)}</li>`;
+  };
+  const it = kit.describes;
+  const sums = it === null ? kit.sums.map((s) => `${s.variant === null ? '' : `${s.variant}: `}${sumShown(s)}`) : [kitWeight(kit)];
+  const list = [
+    ...(it === null ? [] : [paragraph(makeOf({ ...it, name: kit.name })), paragraph(kit.text), paragraph(it.about)]),
+    ...sums.map(paragraph),
+    ...kit.facts.map((f) => `<p>${escaped(f.name)}: ${escaped(f.value)}</p>`),
+    ...kit.groups.map((g) => `<h2>${escaped(g.name)}</h2><ul>${g.lines.map(row).join('')}</ul>`),
+  ];
+  return `${menu(parts, path)}${gearTitle(kits, kit)}<main class="gear" id="content">${it === null && kit.text !== null ? `<p class="lead">${escaped(kit.text)}</p>` : ''}${plain(list)}</main>`;
+}
 
 /** The whole page. The parts are put in by a function, as a `$&` in a text means something to `replace`. */
 export const pageHtml = (template: string, { about, first, data, siteUrl }: { about: About; first: string; data: PageData; siteUrl: string }): string =>
