@@ -1,4 +1,4 @@
-// The page of a trip of one day: its climb, the day by the clock, and what is there when something is not known.
+// The page of a trip of one day, laid out as a trail: the day by the clock, the map, the heights, and what is there when something is not known.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fits, open, PHONE, setUp, WIDE } from './app.mjs';
@@ -36,7 +36,7 @@ for (const viewport of [NARROW, TABLET, WIDE]) {
 
 test('the climb says how far and how high, and where that is on the map', async (t) => {
   const { page } = await open(t, PATH, { viewport: WIDE, reducedMotion: 'reduce' });
-  await page.locator('.trip canvas').first().waitFor();
+  await page.locator('canvas.maplibregl-canvas').waitFor();
   const box = await climb(page).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
   await page.getByText(/^9[34](\.\d)? km, \d+ m$/).waitFor();
@@ -47,21 +47,22 @@ test('the climb says how far and how high, and where that is on the map', async 
   const near = await dot.boundingBox();
   assert.ok(Math.hypot(near.x - halfway.x, near.y - halfway.y) > 40, 'the dot went along');
   await page.mouse.move(box.x + 10, 5);
-  await dot.waitFor({ state: 'hidden' });
+  await dot.waitFor({ state: 'detached' });
 });
 
-test('photos are below the climb where they were taken, and open from there and from the clock', async (t) => {
-  const { page } = await open(t, PATH, { reducedMotion: 'reduce' });
-  const viewer = page.getByRole('dialog');
-  // those at the top, one place
-  await page.getByRole('button', { name: /^\d photos$/ }).last().click();
-  await viewer.waitFor();
-  assert.doesNotMatch(await viewer.innerText(), /Day 1/);
-  await page.goBack();
-  await viewer.waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'There it is' }).first().click();
-  await viewer.getByText('There it is').waitFor();
-  await viewer.getByText(/16:20/).waitFor();
+test('a time below the heights leads to its moment, and a photo of it opens', async (t) => {
+  for (const viewport of [NARROW, WIDE]) {
+    const { page } = await open(t, PATH, { viewport, reducedMotion: 'reduce' });
+    await page.locator('canvas.maplibregl-canvas').waitFor();
+    await page.getByRole('button', { name: 'The day at 19:12' }).click();
+    await page.locator('.trip-clock > li.on').filter({ hasText: '19:12' }).waitFor();
+    await page.locator('.trail-dot').waitFor();
+    const viewer = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'There it is' }).first().click();
+    await viewer.getByText('There it is').waitFor();
+    await viewer.getByText(/16:20/).waitFor();
+    assert.doesNotMatch(await viewer.innerText(), /Day 1/);
+  }
 });
 
 test('what is not known of the day leaves no hole', async (t) => {

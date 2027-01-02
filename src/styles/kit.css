@@ -12,8 +12,6 @@
 :is(.trip, .trail) .trip-bar .menu { pointer-events: auto; }
 :is(.trip, .trail).wide .trip-bar { margin: 0; padding: 0; }
 .trail.wide .trip-bar { margin-bottom: 22px; }
-/* a day on a phone has its name right below the menu, without a map between them */
-.trip.one-day.phone .trip-bar { margin-bottom: 12px; }
 .trail.wide .trip-bar .menu { margin-left: 2px; }
 
 /* below an adventure */
