@@ -316,7 +316,7 @@ test('the name and the text of an adventure stay from the first moment on', asyn
 test('the menu stays where it is when an adventure has loaded, beside its map', async (t) => {
   const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .menu a')].map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round).join(' ')));
   for (const viewport of [SMALL, PHONE, { width: 900, height: 800 }, { width: 1100, height: 800 }, { width: 1250, height: 800 }, WIDE]) {
-    for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one'], ['/adventures/kettle-hill-in-a-day-2026', '.trip', 'full']]) {
+    for (const [path, view, mock] of [['/adventures/lantern-way', '.trail', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'full'], ['/adventures/copper-kettle-way-2026', '.trip', 'one'], ['/adventures/kettle-hill-in-a-day-2026', '.trail', 'full']]) {
       const plain = await open(t, path, { viewport, mock, javaScriptEnabled: false });
       const { page } = await open(t, path, { viewport, mock });
       await page.locator(`${view} .menu`).waitFor();
