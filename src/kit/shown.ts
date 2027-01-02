@@ -16,7 +16,7 @@ const tripPhotoShown = ({ takenAt, ...photo }: TripPhoto) => ({ ...photoShown(ph
 const weatherShown = ({ windMetersPerSecond, gustsMetersPerSecond, windDirectionDegrees, ...weather }: Weather) =>
   ({ ...weather, wind: { metersPerSecond: windMetersPerSecond, gustsMetersPerSecond, directionDegrees: windDirectionDegrees } });
 
-/** Only a trip of one day says its times. */
+/** Only a trip of one day says its times and how far down it went. */
 export const tripShown = (trip: Trip) =>
   ({
     ...trip,
@@ -24,6 +24,7 @@ export const tripShown = (trip: Trip) =>
     cover: trip.cover && tripPhotoShown(trip.cover),
     days: trip.days.map((d) => ({
       ...d,
+      elevationLossMeters: trip.from === trip.to ? d.elevationLossMeters : null,
       weather: d.weather && weatherShown(d.weather),
       photos: d.photos.map(tripPhotoShown),
       activities: d.activities.map((a) => ({ ...a, startedAt: a.startedAt ?? undefined })),
