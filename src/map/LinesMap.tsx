@@ -30,7 +30,7 @@ export default function LinesMap({ label, adventures, lit, unlit, onLight, hrefO
   const free = room(width, height);
   const place = box === null || width === 0 ? null : fitted(box, width, height, free);
   const names = place === null || focus !== null ? new Map<string, Spot>() : placed(
-    drawn.flatMap((a) => (a.box === null ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
+    [...drawn.filter((a) => !a.isUnder), ...drawn.filter((a) => a.isUnder)].flatMap((a) => (a.box === null ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
     // as far beyond its room as the kit's map puts them
     { left: free.left - 32, top: free.top - 32, right: width - free.right + 32, bottom: height - free.bottom + 32 },
   );
@@ -82,10 +82,10 @@ const inWindow = (point: Coordinate, { scale, x, y }: Place): Spot => {
   return [x + flatX * scale, y + flatY * scale];
 };
 
-/** Places along an adventure's line its name can stand at: its middle first. */
-function spotsOf({ done, ahead }: MapAdventure, place: Place): Spot[] {
-  const line = [...done, ...ahead].reduce((longest, l) => (l.length > longest.length ? l : longest), []);
-  return [0.5, 0.25, 0.75, 0, 1].map((share) => inWindow(line[Math.round(share * (line.length - 1))], place));
+/** Places along an adventure's longest line its name can stand at: its middle first. One that lies under the others has all its lines to find a place. */
+function spotsOf({ done, ahead, isUnder }: MapAdventure, place: Place): Spot[] {
+  const lines = [...done, ...ahead].filter((l) => l.length > 0).sort((a, b) => b.length - a.length).slice(0, isUnder ? undefined : 1);
+  return lines.flatMap((line) => [0.5, 0.25, 0.75, 0, 1].map((share) => inWindow(line[Math.round(share * (line.length - 1))], place)));
 }
 
 function Shapes({ shapes, className }: { shapes: Shape[]; className: string }) {

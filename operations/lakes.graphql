@@ -24,15 +24,7 @@ query Lakes {
     sums {
       ...Sums
     }
-    cover {
-      caption
-      picture {
-        small
-        large
-        width
-        height
-      }
-    }
+    preview
   }
 }
 

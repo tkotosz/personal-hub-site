@@ -1,6 +1,6 @@
 # personal-hub-site
 
-The public site of a personal-hub: its owner's adventures on a map, a page for each trip and trail, their gear, projects and about. A React
+The public site of a personal-hub: its owner's adventures on a map, a page for each trip and trail, the lakes they ride around, their gear, projects and about. A React
 app and a small Node server that hands it out. What it shows it reads from the hub's public GraphQL API, which has only what the
 owner put on the site.
 

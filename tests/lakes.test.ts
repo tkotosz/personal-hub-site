@@ -27,7 +27,7 @@ describe('the lakes of the mock', () => {
     ]);
     expect(publicLakes!.lakes.filter((l) => l.pageSlug !== null).map((l) => l.pageSlug)).toEqual([SLUG]);
     expect(publicLakePages.map((p) => [p.slug, p.name])).toEqual([[SLUG, 'Around Mirror Lake']]);
-    expect(publicLakePages[0].cover).not.toBeNull();
+    expect(publicLakePages[0].preview).toMatch(/\/preview$/);
     expect(publicLakes!.lakes[0].way).toEqual(publicLakePages[0].way);
   });
 
@@ -36,7 +36,7 @@ describe('the lakes of the mock', () => {
     expect([list.publicLakes?.lakes[0].pageSlug, list.publicLakePages]).toEqual([null, []]);
     const page = await ask('lake', 'lakes');
     expect([page.publicLakes, page.publicLakePages.length]).toEqual([null, 1]);
-    for (const scenario of ['one', 'empty'] as const) expect(await ask(scenario, 'lakes')).toEqual({ publicLakes: null, publicLakePages: [] });
+    for (const scenario of ['noLakes', 'one', 'empty'] as const) expect(await ask(scenario, 'lakes')).toEqual({ publicLakes: null, publicLakePages: [] });
   });
 
   it('answers the page, its header and both its addresses', async () => {

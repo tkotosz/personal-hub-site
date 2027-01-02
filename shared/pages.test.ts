@@ -10,9 +10,10 @@ it('knows the addresses of the site', () => {
   expect(pageOf('/map/')).toEqual({ name: 'map' });
   expect(pageOf('/sources')).toEqual({ name: 'sources' });
   expect(pageOf('/adventures/lantern-way')).toEqual({ name: 'adventure', slug: 'lantern-way' });
+  expect(pageOf('/lakes')).toEqual({ name: 'lakes' });
   expect(pageOf('/gear')).toEqual({ name: 'gear' });
   expect(pageOf('/gear/weekend-by-bike/')).toEqual({ name: 'kit', slug: 'weekend-by-bike' });
-  for (const path of [`/gear/${'0a'.repeat(16)}/small`, '/gear//a', '/gear/A', '/adventures', '/adventures/', '/adventures/Lantern', '/adventures/a--b', '/adventures/-a', '/adventures/a/b', `/adventures/${'a'.repeat(81)}`, '/adventures/%3Cb%3E', '//map', '/trips'])
+  for (const path of [`/gear/${'0a'.repeat(16)}/small`, '/gear//a', '/gear/A', '/adventures', '/adventures/', '/adventures/Lantern', '/adventures/a--b', '/adventures/-a', '/adventures/a/b', `/adventures/${'a'.repeat(81)}`, '/adventures/%3Cb%3E', '//map', '/trips', '/lakes/mirror-lake'])
     expect(pageOf(path), path).toEqual({ name: 'unknown' });
 });
 

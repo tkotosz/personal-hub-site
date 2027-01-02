@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 
 setUp();
-/** As they began, the one that is only planned last, and their colors. */
-const ORDER = ['duck-round', 'lantern-way', 'copper-kettle-way-2026', 'heron-coast-2026', 'goose-round'];
-const COLORS = ['#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff'];
+/** As they began, the lakes as one by their first lap and what is only planned last, and their colors. */
+const ORDER = ['lakes', 'duck-round', 'lantern-way', 'copper-kettle-way-2026', 'heron-coast-2026', 'goose-round'];
+const COLORS = ['#ff7a6b', '#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff'];
 
 /**
  * A page that writes down with each picture which adventures are dim, on the kit's map (`live`) and on the plain one (`plain`), in
@@ -23,7 +23,7 @@ const watched = (t, { isFirst = false, isHidden = false, prepare = async () => {
         window.seen = [];
         const look = () => {
           const live = [...document.querySelectorAll('.adventure-label')].map((e) => [e.getAttribute('href').split('/').at(-1), e.matches('.unlit')]);
-          const plain = [...document.querySelectorAll('[data-adventure]')].map((e) => [e.dataset.adventure, e.style.opacity === '0.25']);
+          const plain = [...document.querySelectorAll('[data-adventure]')].map((e) => [e.dataset.adventure.replace('/', ''), e.style.opacity === '0.25']);
           const dim = (all) => (all.length === 0 ? null : all.filter(([, isDim]) => isDim).map(([slug]) => slug));
           const now = { live: dim(live), plain: dim(plain) };
           if (JSON.stringify(now) !== JSON.stringify({ ...window.seen.at(-1), at: undefined })) window.seen.push({ ...now, at: performance.now() });
@@ -37,7 +37,7 @@ const watched = (t, { isFirst = false, isHidden = false, prepare = async () => {
 const show = (page) => page.evaluate(() => { window.isHidden = false; document.dispatchEvent(new Event('visibilitychange')); });
 const seen = (page, map) => page.evaluate((map) => window.seen.filter((s) => s[map] !== null).map((s) => ({ dim: s[map], at: s.at })), map);
 const labels = (page) => page.locator('.adventure-label');
-const areAllLit = (page) => page.waitForFunction(() => document.querySelectorAll('.adventure-label').length === 5 && [...document.querySelectorAll('.adventure-label')].every((e) => getComputedStyle(e).opacity === '1'));
+const areAllLit = (page, count = 6) => page.waitForFunction((count) => document.querySelectorAll('.adventure-label').length === count && [...document.querySelectorAll('.adventure-label')].every((e) => getComputedStyle(e).opacity === '1'), count);
 /** In which order they left the dim ones, and when. */
 function litIn(states) {
   const times = new Map();
@@ -71,8 +71,8 @@ async function furthestApart(page, ...pngs) {
     return a.length === b.length ? a.reduce((most, value, i) => Math.max(most, Math.abs(value - b[i])), 0) : 255;
   }, pngs.map((png) => png.toString('base64')));
 }
-/** Lines that are lit: more than the little a name has of its color. The last one is thin and dashed, so it is left out. */
-const areBright = (points) => points.slice(0, 4).every((n) => n > 80);
+/** Lines that are lit: more than the little a name has of its color. The one along the lower edge is in the shade on a phone. The last one is thin and dashed, so it is left out. */
+const areBright = (points) => points.slice(0, 4).every((n) => n > 80) && points[4] > 15;
 const areDim = (points) => points.every((n) => n < 5);
 /** Until the map has drawn it. */
 async function drawnSo(page, isSo) {
@@ -91,7 +91,7 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await labels(page).first().waitFor({ state: 'attached' });
     // longer than it waits for a slow map
     await page.waitForTimeout(3500);
-    assert.deepEqual(await labels(page).evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity)), Array(5).fill('0.25'));
+    assert.deepEqual(await labels(page).evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity)), Array(6).fill('0.25'));
     await drawnSo(page, areDim);
 
     await show(page);
@@ -129,7 +129,7 @@ test('the mouse on a name lights it at once and ends it, and a card does the sam
     else await page.locator(where).dispatchEvent('pointerover');
     await page.locator('.adventure-label.on[href$="goose-round"]').waitFor();
     assert.equal(await page.locator('.adventure-label.unlit').count(), 0);
-    await drawnSo(page, (points) => points.slice(0, 4).every((n) => n < 80) && points[4] > 20);
+    await drawnSo(page, (points) => points.slice(0, 5).every((n) => n < 80) && points[5] > 20);
     if (where.startsWith('.adventure')) await page.mouse.move(5, 5);
     else await page.locator(where).dispatchEvent('pointerout');
     await areAllLit(page);
@@ -201,7 +201,8 @@ test('adventures that come late light up, too, and a map that comes late takes o
   await late.page.context().addCookies([{ name: 'mock', value: 'full', url: late.page.url() }]);
   await late.page.getByRole('button', { name: 'Try again' }).click();
   await late.page.locator('.adventure-label.unlit').first().waitFor();
-  await areAllLit(late.page);
+  // only the adventures are asked for again
+  await areAllLit(late.page, 5);
 
   const { page } = await watched(t, { prepare: (page) => slow(page, '**/assets/LiveMap-*.js', 3500) });
   await mapThere(page);

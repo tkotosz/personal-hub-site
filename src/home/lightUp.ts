@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
-import type { Adventure } from '../../shared/answers.ts';
 import { asTheyBegan } from '../../shared/colors.ts';
+import type { MapAdventure } from '../map/types.ts';
 
 /**
- * When the page loads, the adventures on the map are dim and light up one after the other, in the order they began. It is for the
+ * When the page loads, the adventures on the map are dim and light up one after the other, in the order they began, the lakes
+ * among them as one. It is for the
  * visits without the flight from the globe, and once for each load of the page. Whatever happens, in the end all are lit.
  */
 const STEP_MS = 350;
@@ -18,7 +19,8 @@ const LOOK_MS = 700;
 /** A map that is not there by then is not waited for: the plain one shows it. */
 const PATIENCE_MS = 3000;
 
-export const orderOf = (adventures: Adventure[]): string[] => asTheyBegan(adventures).filter((a) => a.done.length + a.ahead.length > 0).map((a) => a.slug);
+export const orderOf = (adventures: MapAdventure[]): string[] =>
+  asTheyBegan(adventures.filter((a) => a.done.length + a.ahead.length > 0).map(({ id, from }) => ({ slug: id, from }))).map((a) => a.slug);
 
 /** From one to the next. */
 export const stepOf = (count: number): number => Math.min(STEP_MS, (LONGEST_MS - RISE_MS) / Math.max(1, count - 1));
@@ -32,7 +34,7 @@ let wasHere = false;
  * `unlit`: what is not lit yet; undefined once there is nothing to wait for. `onDrawn`: to be called when the map has its lines.
  * `end`: lights all at once, as soon as somebody does something with the map.
  */
-export function useLightUp(adventures: Adventure[], map: RefObject<HTMLElement | null>, isFlight: boolean) {
+export function useLightUp(adventures: MapAdventure[], map: RefObject<HTMLElement | null>, isFlight: boolean) {
   const [state, setState] = useState<'waiting' | 'running' | 'over'>(() => (wasHere || isFlight || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'over' : 'waiting'));
   const [left, setLeft] = useState<string[]>([]);
   const [isDrawn, setIsDrawn] = useState(false);

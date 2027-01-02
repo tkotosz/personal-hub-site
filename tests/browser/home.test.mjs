@@ -18,11 +18,12 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
       'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round',
-      'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
+      'Around Mirror Lake', 'Eight lakes worth riding around', 'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
     await map.locator('.adventure-label:visible').first().waitFor();
-    assert.equal(await map.locator('.adventure-label').count(), 5);
+    // five adventures, and the lakes as one
+    assert.equal(await map.locator('.adventure-label').count(), 6);
     // the first adventure looks in below the map
     assert.ok((await page.locator('#adventures').boundingBox()).y < viewport.height);
     const lantern = page.locator('.progress').first();
@@ -249,7 +250,7 @@ for (const [why, options, prepare] of [
     const { page, requests } = await open(t, '/', { viewport: WIDE, ...options, before: prepare });
     const map = page.locator('.lines-map');
     await map.locator('.country').first().waitFor({ state: 'attached' });
-    assert.equal(await map.locator('[data-adventure]').count(), 5);
+    assert.equal(await map.locator('[data-adventure]').count(), 6);
     assert.equal(await map.locator('.ways').count(), 1);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);

@@ -1,7 +1,8 @@
 import { SITE } from '../content/site.ts';
-import type { Head, Kit, KitListed, Line } from '../shared/answers.ts';
+import type { Answers, Head, Kit, KitListed, Lakes, Line } from '../shared/answers.ts';
 import { detailsOf, kitWeight, makeOf, sumShown, weightShown } from '../shared/gear.ts';
-import { kitPath, menuOf, numbersShown, PAGE_DATA_ID, tabsOf, type MenuItem, type PageData, type Parts } from '../shared/pages.ts';
+import { riddenOf, times } from '../shared/lakes.ts';
+import { kitPath, LAKES_PATH, menuOf, numbersShown, PAGE_DATA_ID, tabsOf, type MenuItem, type PageData, type Parts } from '../shared/pages.ts';
 import { clausesOf, kilometers, percent, spanOf } from '../shared/words.ts';
 
 /** The places in index.html where the server puts what is of one page. */
@@ -33,16 +34,24 @@ export function shortened(text: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), DESCRIPTION / 2)).replace(/[\s,.;:]+$/, '')}…`;
 }
 
-/** Null when there is neither a trip nor a trail: it was taken off since. */
-export function aboutAdventure({ publicTrip: trip, publicTrail: trail }: Head, path: string): About | null {
-  const it = trip ?? trail;
+/** Null when there is neither a trip nor a trail nor a lake: it was taken off since. */
+export function aboutAdventure({ publicTrip: trip, publicTrail: trail, publicLakePage: lake }: Head, path: string): About | null {
+  const it = trip ?? trail ?? lake;
   if (it === null) return null;
   const facts =
     trip !== null
       ? `${spanOf(trip.from, trip.to)}, ${kilometers(trip.distanceMeters)}.`
-      : `${percent(trail!.doneMeters, trail!.distanceMeters)} of ${kilometers(trail!.distanceMeters)} done.`;
+      : trail !== null
+        ? `${percent(trail.doneMeters, trail.distanceMeters)} of ${kilometers(trail.distanceMeters)} done.`
+        : `Ridden around ${times(lake!.sums.count)}, ${kilometers(lake!.sums.distanceMeters)} in all.`;
   const text = it.text === null || it.text.trim() === '' ? facts : it.text;
   return { title: `${it.name} · ${SITE.name}`, description: shortened(text), path, preview: it.preview, isArticle: true };
+}
+
+/** The list has no picture of its own: it takes the one of a lake with a page. */
+export function aboutLakes(list: Lakes, pages: Answers['lakes']['publicLakePages']): About {
+  const text = (list.text ?? '').trim() === '' ? `${riddenOf(list)} ridden around so far.` : list.text!;
+  return { title: `${list.title} · ${SITE.name}`, description: shortened(text), path: LAKES_PATH, preview: pages.find((p) => p.preview !== null)?.preview ?? null, isArticle: true };
 }
 
 export const aboutGear = (kits: KitListed[]): About => ({
@@ -89,7 +98,7 @@ export function firstOfHome(parts: Parts, data: PageData): string {
   );
 }
 
-/** Any other page before its code runs: the menu and what it is about. `opening`: an adventure's, where the kit's view puts them (src/pages/AdventurePage.tsx). */
+/** Any other page before its code runs: the menu and what it is about. `opening`: an adventure's, where the kit's view puts them (src/pages/opening.tsx). */
 export const firstOfPage = (parts: Parts, path: string, title: string, text: string | null, look: 'plain' | 'opening' = 'plain'): string => {
   const main = `<main class="text-page" id="content"><h1>${escaped(title)}</h1>${text === null ? '' : `<p>${escaped(text)}</p>`}</main>`;
   return look === 'plain' ? menu(parts, path) + main : `<div class="opening">${menu(parts, path)}${main}</div>`;

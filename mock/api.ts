@@ -17,6 +17,7 @@ export const SCENARIOS = {
   empty: 'nothing is on the site yet, not even a word of its owner, and the map is not shown',
   lakes: 'everything there is, but no page of a lake',
   lake: 'everything there is, but not the list of lakes',
+  noLakes: 'everything there is, but nothing of lakes',
   one: 'one finished trip, without the places on the map, the gear and a word of its owner',
   down: 'the API gives no answer',
 };
@@ -28,16 +29,16 @@ const CLIP = readFileSync(fileURLToPath(new URL('./clip.webm', import.meta.url))
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('../schema/public.graphql', import.meta.url)), 'utf8'), { assumeValidSDL: true });
 
-/** The server alone asks for it. */
-const withPreview = (it: Trip | Trail | LakePage | undefined) => (it === undefined ? null : { ...it, preview: it.cover?.picture.small.replace(/small$/, 'preview') ?? null });
+/** The picture of a link to it. */
+const withPreview = <T extends Trip | Trail | LakePage>(it: T | undefined) => (it === undefined ? null : { ...it, preview: it.cover?.picture.small.replace(/small$/, 'preview') ?? null });
 
 /** With the words of its owner. */
 export const isWritten = (scenario: Scenario): boolean => scenario === 'down' || isFull(scenario);
-const isFull = (scenario: Scenario): boolean => scenario === 'full' || scenario === 'lakes' || scenario === 'lake';
+const isFull = (scenario: Scenario): boolean => ['full', 'lakes', 'lake', 'noLakes'].includes(scenario);
 
 function rootOf(data: MockData, { kits, moved }: ReturnType<typeof mockKits>, scenario: Scenario) {
   const adventures = isFull(scenario) ? data.adventures : scenario === 'one' ? data.adventures.filter((a) => a.slug === 'copper-kettle-way-2026') : [];
-  const lakePages = scenario === 'lakes' || !isFull(scenario) ? [] : [data.lakes.page];
+  const lakePages = scenario === 'full' || scenario === 'lake' ? [data.lakes.page] : [];
   const listed = { ...data.lakes.list, lakes: data.lakes.list.lakes.map((l) => ({ ...l, pageSlug: lakePages.find((p) => p.slug === l.pageSlug)?.slug ?? null })) };
   const isHere = (slug: string) => adventures.some((a) => a.slug === slug);
   return {
@@ -49,8 +50,8 @@ function rootOf(data: MockData, { kits, moved }: ReturnType<typeof mockKits>, sc
     },
     publicTrip: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trips.find((t) => t.slug === slug)) : null),
     publicTrail: ({ slug }: { slug: string }) => (isHere(slug) ? withPreview(data.trails.find((t) => t.slug === slug)) : null),
-    publicLakes: isFull(scenario) && scenario !== 'lake' ? listed : null,
-    publicLakePages: lakePages,
+    publicLakes: scenario === 'full' || scenario === 'lakes' ? listed : null,
+    publicLakePages: lakePages.map(withPreview),
     publicLakePage: ({ slug }: { slug: string }) => withPreview(lakePages.find((p) => p.slug === slug)),
     publicPlaces: isFull(scenario) ? data.places : null,
     publicRoutes: isFull(scenario) ? data.routes : null,

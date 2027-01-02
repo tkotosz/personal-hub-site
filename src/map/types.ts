@@ -3,7 +3,7 @@ export type Coordinate = [longitude: number, latitude: number];
 /** A country, region or town: its outlines, and how much the owner was there, 1 to 5. */
 export type Shape = { name: string; strength: number; rings: Coordinate[][] };
 export type Point = { name: string; at: Coordinate; elevationMeters: number | null };
-export type MapAdventure = { id: string; name: string; /** A word or two behind the name. */ note: string; color: string; done: Coordinate[][]; ahead: Coordinate[][] };
+export type MapAdventure = { id: string; name: string; /** A word or two behind the name. */ note: string; /** The day it began, null before that: in this order they light up. */ from: string | null; color: string; done: Coordinate[][]; ahead: Coordinate[][]; /** Under the others, and its name takes only a place they leave. */ isUnder?: boolean };
 /** What the map goes to. It moves only when the key is another one; without points it stays where it is. */
 export type Focus = { key: string; name: string; points: Coordinate[] };
 export type Room = { top: number; right: number; bottom: number; left: number };

@@ -10,6 +10,7 @@ import './styles/gear.css';
 
 if (data.adventures !== undefined) keep('adventures', {}, { publicAdventures: data.adventures });
 if (data.plans !== undefined) keep('plans', {}, { publicPlans: data.plans });
+if (data.lakes !== undefined) keep('lakes', {}, data.lakes);
 if (data.numbers !== undefined) keep('numbers', {}, { publicPlaces: data.numbers });
 if (data.kits !== undefined) keep('kits', {}, { publicKits: data.kits });
 if (data.kit !== undefined) keep('kit', { slug: data.kit.slug }, { publicKit: data.kit });

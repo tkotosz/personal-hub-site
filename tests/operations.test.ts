@@ -69,8 +69,8 @@ it('counts what a trail costs', () => {
 });
 
 it('counts what lakes cost', () => {
-  // 20 lakes with their sums; 3 pages with their sums and covers (2); a page with its sums, cover (3) and 40 laps of 10 photos (3 each)
-  expect(measured(parse(operations.lakes.text)).cost).toBe(1 + 20 * 2 + 3 * (1 + 1 + 2));
+  // 20 lakes with their sums; 3 pages with their sums; a page with its sums, cover (3) and 40 laps of 10 photos (3 each)
+  expect(measured(parse(operations.lakes.text)).cost).toBe(1 + 20 * 2 + 3 * 2);
   expect(measured(parse(operations.lake.text)).cost).toBe(1 + 1 + 3 + 40 * (1 + 10 * 3));
 });
 

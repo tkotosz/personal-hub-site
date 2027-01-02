@@ -5,8 +5,9 @@ export const SOURCES: { name: string; href: string; text: string; license?: { na
     name: 'OpenStreetMap',
     href: 'https://www.openstreetmap.org/copyright',
     text:
-      'Regions, towns, summits and passes are © OpenStreetMap contributors, under the Open Database License (ODbL). What was changed: the outlines of regions and towns are simplified '
-      + '(to 500 and 100 meters) and very small parts left out, and only places I have been to are kept, found by comparing them with my own recordings and photos.',
+      'Regions, towns, summits, passes and the outlines of lakes are © OpenStreetMap contributors, under the Open Database License (ODbL). What was changed: the outlines of regions and towns are simplified '
+      + '(to 500 and 100 meters) and very small parts left out, and only places I have been to are kept, found by comparing them with my own recordings and photos. '
+      + 'The outlines of lakes are simplified (to 5 to 30 meters), and only the water a ride goes around is kept.',
     license: { name: 'Open Database License 1.0', href: 'https://opendatacommons.org/licenses/odbl/1-0/' },
   },
   { name: 'Natural Earth', href: 'https://www.naturalearthdata.com/', text: 'The outlines of countries, simplified to 1 kilometer. In the public domain.' },

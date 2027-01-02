@@ -180,7 +180,7 @@ export type Lap = {
 /** A lake with its laps. Its name is that of the page, such as Around Mirror Lake. */
 export type LakePage = { slug: string; name: string; text: string | null; cover: Photo | null; laps: Lap[] } & Water;
 /** The same for a card. */
-export type LakePageListed = Omit<LakePage, 'laps' | 'cover'> & { cover: Pick<Photo, 'caption' | 'picture'> | null };
+export type LakePageListed = Omit<LakePage, 'laps' | 'cover'> & { preview: string | null };
 
 /** `SCALE`: weighed by the owner; `MAKER`: what the maker says. */
 export type Weight = { grams: number; from: 'SCALE' | 'MAKER' };
