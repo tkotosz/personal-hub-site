@@ -168,7 +168,7 @@ test('the drawings are at one scale, and look the same with the styles of the ma
     assert.ok(card.width > 200 && card.height > 60);
     for (const one of plain) assert.ok(one.isIn && one.width > 0, JSON.stringify(one));
     for (const { kilometer } of row) assert.ok(Math.abs(kilometer / row[0].kilometer - 1) < 0.01);
-    assert.deepEqual([...new Set(row.map(({ way }) => way[1]))], ['rgb(255, 122, 107)']);
+    assert.deepEqual([...new Set(row.map(({ way }) => way[1]))], ['rgb(43, 191, 174)']);
     const dashed = row.filter(({ way }) => way[3] !== 'none');
     assert.equal(dashed.length, 4, 'dashed while they are still to ride');
     // a small one keeps its shape
