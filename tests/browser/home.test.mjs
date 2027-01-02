@@ -140,6 +140,20 @@ test('without an answer about the trips still to come the home page is as it is 
   assert.ok(unknown.includes('Finished') && unknown.includes('About') && !unknown.includes('Planned'));
 });
 
+test('no name on the map lies over the intro, in windows of any size', async (t) => {
+  for (const hasWebGl of [true, false]) for (const [width, height] of [[390, 844], [320, 640], [1366, 660], [1440, 900], [2560, 1300]]) {
+    const { page } = await open(t, '/', { viewport: { width, height }, reducedMotion: 'reduce', hasWebGl });
+    const names = page.locator(hasWebGl ? '.adventure-label:visible' : '.map-name');
+    await names.first().waitFor({ timeout: 20_000 });
+    const intro = await page.locator('.intro').boundingBox();
+    for (const name of await names.all()) {
+      const box = await name.boundingBox();
+      const isOver = box.x < intro.x + intro.width && box.x + box.width > intro.x && box.y < intro.y + intro.height && box.y + box.height > intro.y;
+      assert.ok(!isOver, `${await name.textContent()} at ${width} x ${height}, ${hasWebGl ? 'the map' : 'the lines'}`);
+    }
+  }
+});
+
 test('a site with nothing on it yet', async (t) => {
   const { page, requests } = await open(t, '/', { mock: 'empty' });
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), SITE.name);
@@ -237,7 +251,7 @@ for (const [why, options, prepare] of [
     await map.locator('.country').first().waitFor({ state: 'attached' });
     assert.equal(await map.locator('[data-adventure]').count(), 5);
     assert.equal(await map.locator('.ways').count(), 1);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines')).opacity === '1');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);
     if (options.hasWebGl === false) assert.deepEqual(mapFiles(requests), [], 'nothing is loaded that can not be shown');
     const pin = map.getByRole('link', { name: 'The Lantern Way' });
