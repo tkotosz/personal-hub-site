@@ -18,11 +18,12 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
       'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'Up Kettle Hill in a Day', 'The Copper Kettle Way', 'The Duck Round',
-      'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
+      'Around Mirror Lake', 'Eight lakes worth riding around', 'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
     await map.locator('.adventure-label:visible').first().waitFor();
-    assert.equal(await map.locator('.adventure-label').count(), 6);
+    // six adventures, and the lakes as one
+    assert.equal(await map.locator('.adventure-label').count(), 7);
     // the first adventure looks in below the map
     assert.ok((await page.locator('#adventures').boundingBox()).y < viewport.height);
     const lantern = page.locator('.progress').first();
@@ -223,7 +224,9 @@ test('without an answer the rest stays, and it can be tried again', async (t) =>
   await page.getByRole('heading', { name: 'Projects' }).waitFor();
   await page.context().addCookies([{ name: 'mock', value: 'full', url: page.url() }]);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.getByRole('heading', { name: 'The Lantern Way' }).waitFor();
+  // all that has failed, not only what the page says it of
+  for (const name of ['The Lantern Way', 'Around Mirror Lake', 'Eight lakes worth riding around', 'Planned']) await page.getByRole('heading', { name, exact: true }).waitFor();
+  await page.locator('.menu').getByRole('link', { name: 'Gear' }).waitFor();
   assert.equal(await page.getByRole('alert').count(), 0);
 });
 
@@ -293,7 +296,7 @@ for (const [why, options, prepare] of [
     const { page, requests } = await open(t, '/', { viewport: WIDE, ...options, before: prepare });
     const map = page.locator('.lines-map');
     await map.locator('.country').first().waitFor({ state: 'attached' });
-    assert.equal(await map.locator('[data-adventure]').count(), 6);
+    assert.equal(await map.locator('[data-adventure]').count(), 7);
     assert.equal(await map.locator('.ways').count(), 1);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);
@@ -305,6 +308,15 @@ for (const [why, options, prepare] of [
     await page.waitForURL('**/adventures/lantern-way');
   });
 }
+
+test('only the name of what is not begun yet is dashed on the map, on either', async (t) => {
+  for (const hasWebGl of [true, false]) {
+    const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce', hasWebGl });
+    const names = page.locator(hasWebGl ? '.adventure-label' : '.map-name');
+    await names.first().waitFor({ state: 'attached' });
+    assert.deepEqual(await names.evaluateAll((all) => all.filter((e) => getComputedStyle(e).borderTopStyle === 'dashed').map((e) => e.getAttribute('href'))), ['/adventures/goose-round']);
+  }
+});
 
 test('a part of the page that the menu leads to is led to again after scrolling away', async (t) => {
   const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });

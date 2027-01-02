@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { mockData } from '../../mock/data.ts';
-import { PICTURES, trailShown, tripShown } from './shown.ts';
+import { lakeShown, PICTURES, trailShown, tripShown } from './shown.ts';
 
-const { trips, trails } = mockData('https://site.test');
+const { trips, trails, lakes } = mockData('https://site.test');
 
 it('gives the kit a trip as it draws it', () => {
   const trip = tripShown(trips.find((t) => t.slug === 'copper-kettle-way-2026')!);
@@ -14,6 +14,14 @@ it('gives the kit a trip as it draws it', () => {
   expect(trip.days[0].photos.map((p) => p.hasClip)).toEqual([false, false, true]);
   expect(tripShown({ ...trips[0], cover: null }).cover).toBeNull();
   expect(trip.days.map((d) => d.photos.findIndex((p) => p.id === d.mainPhotoId))).toEqual([2, -1, -1, -1, -1]);
+});
+
+it('gives the kit a lake with the sizes of its photos', () => {
+  const { laps } = lakeShown(lakes.page);
+  expect([laps.length, laps[0].photos.length]).toEqual([9, 3]);
+  const photo = laps[0].photos[2];
+  expect([photo.width, photo.height]).toEqual([1200, 1600]);
+  expect(PICTURES.large(photo)).toMatch(/\/large$/);
 });
 
 it('gives the kit a trail in its own words', () => {

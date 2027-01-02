@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
-import type { Adventure } from '../../shared/answers.ts';
+import type { MapAdventure } from '../map/types.ts';
 import { litAfter, orderOf, stepOf } from './lightUp.ts';
 
-const adventure = (slug: string, from: string | null, more: Partial<Adventure> = {}) => ({ slug, from, done: ['line'], ahead: [], ...more }) as unknown as Adventure;
+const LINES: MapAdventure['done'] = [[[5, 45]]];
+const adventure = (id: string, from: string | null, more: Partial<MapAdventure> = {}): MapAdventure => ({ id, name: id, note: '', from, color: '#fff', done: LINES, ahead: [], ...more });
 
 it('lights them in the order they began, what is only planned last', () => {
-  const owl = adventure('owl-walk', null, { done: [], ahead: ['line'] });
+  const owl = adventure('owl-walk', null, { done: [], ahead: LINES });
   expect(orderOf([adventure('goose', '2026-05-01'), owl, adventure('duck', '2025-08-02'), adventure('copper', '2026-05-01')])).toEqual(['duck', 'copper', 'goose', 'owl-walk']);
+  // the lakes as one, at the place of their first lap
+  expect(orderOf([adventure('/lakes', '2025-09-01'), owl, adventure('goose', '2026-05-01'), adventure('duck', '2025-08-02')])).toEqual(['duck', '/lakes', 'goose', 'owl-walk']);
   // one without a line would only be a pause
   expect(orderOf([adventure('goose', '2026-05-01'), adventure('duck', '2025-08-02', { done: [] })])).toEqual(['goose']);
   expect(orderOf([])).toEqual([]);

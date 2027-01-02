@@ -1,9 +1,9 @@
 import type { Texts } from '../content/site.ts';
-import type { Address, Adventure, Kit, KitListed, Numbers, Plan } from './answers.ts';
+import type { Address, Adventure, Answers, Kit, KitListed, Numbers, Plan } from './answers.ts';
 import { count } from './words.ts';
 
 /** The site's addresses and what is the same on every page: the server and the app both go by this. */
-export type Page = { name: 'home' } | { name: 'map' } | { name: 'sources' } | { name: 'adventure'; slug: string } | { name: 'gear' } | { name: 'kit'; slug: string } | { name: 'unknown' };
+export type Page = { name: 'home' } | { name: 'map' } | { name: 'sources' } | { name: 'lakes' } | { name: 'adventure'; slug: string } | { name: 'gear' } | { name: 'kit'; slug: string } | { name: 'unknown' };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -13,12 +13,14 @@ export function pageOf(pathname: string): Page {
   if (path === '/') return { name: 'home' };
   if (path === '/map') return { name: 'map' };
   if (path === '/sources') return { name: 'sources' };
+  if (path === LAKES_PATH) return { name: 'lakes' };
   if (path === '/gear') return { name: 'gear' };
   const [, of, slug] = /^\/(adventures|gear)\/([^/]+)$/.exec(path) ?? [];
   if (slug === undefined || slug.length > 80 || !SLUG.test(slug)) return { name: 'unknown' };
   return { name: of === 'gear' ? 'kit' : 'adventure', slug };
 }
 
+export const LAKES_PATH = '/lakes';
 export const adventurePath = (slug: string): string => `/adventures/${slug}`;
 export const kitPath = (slug: string): string => `/gear/${slug}`;
 
@@ -78,6 +80,8 @@ export type PageData = {
   adventures?: Adventure[];
   /** Only in the home page. */
   plans?: Plan[];
+  /** In the home page and in that of their list. */
+  lakes?: Answers['lakes'];
   numbers?: Numbers | null;
   kits?: KitListed[];
   /** What is at the address of a kit's page. */

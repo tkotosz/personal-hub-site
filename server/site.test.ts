@@ -16,9 +16,16 @@ const NAME = escaped(SITE.name);
 const nameOf = Object.fromEntries(Object.entries(operations).map(([name, { id }]) => [id, name]));
 const TEMPLATE = '<head><!--head--></head><body><div id="root"><!--first--></div></body>';
 const TRIP = { name: 'Owl Rock', text: 'Up and down.', from: '2026-05-01', to: '2026-05-03', distanceMeters: 48_600, preview: 'https://site.test/pictures/aa/preview' };
-const head = (more = {}) => ({ publicAddress: { slug: 'owl-rock', kind: 'TRIP' }, publicTrip: TRIP, publicTrail: null, ...more });
+const head = (more = {}) => ({ publicAddress: { slug: 'owl-rock', kind: 'TRIP' }, publicTrip: TRIP, publicTrail: null, publicLakePage: null, ...more });
 const adventures = { publicAdventures: [{ slug: 'owl-rock' }, { slug: 'lantern-way' }] };
 const numbers = { publicPlaces: { countryCount: 2, townCount: 1200, summitCount: 1 } };
+const SUMS = { count: 9, distanceMeters: 716_700 };
+const LAKE = { name: 'Around Mirror Lake', text: null, sums: SUMS, preview: 'https://site.test/pictures/cc/preview' };
+const lakes = {
+  publicLakes: { title: 'Two lakes', text: 'Near <Northtown>.', lakes: [{ name: 'Mirror Lake', sums: SUMS }, { name: 'Fog Mere', sums: { count: 0 } }] },
+  publicLakePages: [{ slug: 'around-mirror-lake', name: 'Around Mirror Lake', text: null, preview: LAKE.preview }],
+};
+const noLakes = { publicLakes: null, publicLakePages: [] };
 const plans = { publicPlans: [{ name: 'Over Goose Saddle', summary: null, month: '2027-09', distanceMeters: 0 }] };
 
 const SUM = { variant: null, carriedGrams: 1315, wornGrams: 0, carriedNotWeighed: 1, wornNotWeighed: 0 };
@@ -69,7 +76,7 @@ async function site(answers: Answers, { isIndexed = false, timeoutMs = 2000, han
 const dataIn = (html: string) => JSON.parse(/<script type="application\/json" id="page-data">(.*?)<\/script>/s.exec(html)![1]);
 
 it('hands out the home page with name, intro, menu and what the app starts with', async () => {
-  const { get, asked } = await site({ adventures, numbers, kits, plans });
+  const { get, asked } = await site({ adventures, numbers, kits, plans, lakes });
   const { status, headers, text } = await get('/');
   expect(status).toBe(200);
   expect(headers['cache-control']).toBe('no-cache');
@@ -79,23 +86,27 @@ it('hands out the home page with name, intro, menu and what the app starts with'
   expect(text).toContain('<a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a><a href="/#about">About</a></nav>');
   expect(text).toContain(`<h1>${NAME}</h1><p><span>Slow ways to the sea,</span> <span>and small programs for the evenings.</span></p>`);
   expect(text).toContain(`<meta name="description" content="${WRITTEN.intro}" />`);
-  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits, plans: plans.publicPlans });
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits, plans: plans.publicPlans, lakes });
 
   await Promise.all([get('/'), get('/map'), get('/sources')]);
-  expect(asked.map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers', 'plans']);
+  expect(asked.map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'lakes', 'numbers', 'plans']);
 });
 
-it('hands out the home page as it is without the trips still to come when it gets no answer about them', async () => {
-  const [without, none] = [await site({ adventures, numbers, kits }), await site({ adventures, numbers, kits, plans: { publicPlans: [] } })];
+it('hands out the home page as it is without the trips still to come and the lakes when it gets no answer about them', async () => {
+  const [without, none] = [await site({ adventures, numbers, kits }), await site({ adventures, numbers, kits, plans: { publicPlans: [] }, lakes: noLakes })];
   const { status, text } = await without.get('/');
   expect(status).toBe(200);
   expect(dataIn(text)).toEqual({ texts: WRITTEN, adventures: adventures.publicAdventures, numbers: numbers.publicPlaces, kits: kits.publicKits });
   const first = (html: string) => html.slice(html.indexOf('<body>'));
   expect(first((await none.get('/')).text)).toBe(first(text));
   // no other page needs them
-  const { get, asked } = await site({ adventures, numbers, kits, head: head(), plans });
-  for (const path of ['/map', '/sources', '/gear', '/adventures/owl-rock', '/nothing']) expect(dataIn((await get(path)).text), path).not.toHaveProperty('plans');
-  expect(asked.map((a) => a.name)).not.toContain('plans');
+  const { get, asked } = await site({ adventures, numbers, kits, head: head(), plans, lakes });
+  for (const path of ['/map', '/sources', '/gear', '/adventures/owl-rock', '/nothing']) {
+    const data = dataIn((await get(path)).text);
+    expect([data.plans, data.lakes], path).toEqual([undefined, undefined]);
+  }
+  expect(asked.map((a) => a.name)).not.toEqual(expect.arrayContaining(['plans']));
+  expect(asked.map((a) => a.name)).not.toEqual(expect.arrayContaining(['lakes']));
 });
 
 it('leaves out what the owner has not written', async () => {
@@ -257,7 +268,7 @@ it('does not wait for an API that says nothing', async () => {
   expect(performance.now() - start).toBeLessThan(1000);
   // and the next visitor does not wait again
   await get('/');
-  expect(asked).toHaveLength(4);
+  expect(asked).toHaveLength(5);
   expect((await get('/health')).text).toBe('{"status":"ok"}\n');
 });
 
@@ -266,7 +277,7 @@ it('keeps what the home page needs, however many addresses are made up', async (
   await get('/');
   for (let i = 0; i < 250; i++) await get(`/${i % 2 === 0 ? 'adventures' : 'gear'}/made-up-${i}`);
   await get('/');
-  expect(asked.filter((a) => a.name !== 'head' && a.name !== 'kit').map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'numbers', 'plans']);
+  expect(asked.filter((a) => a.name !== 'head' && a.name !== 'kit').map((a) => a.name).sort()).toEqual(['adventures', 'kits', 'lakes', 'numbers', 'plans']);
 });
 
 it('asks only so much at once for addresses, and says to come back', async () => {
@@ -279,6 +290,49 @@ it('asks only so much at once for addresses, and says to come back', async () =>
   // and one that was turned away is asked for the next time
   await get('/adventures/made-up-39');
   expect(heads()).toHaveLength(11);
+});
+
+it('says in the header what a lake with its laps is', async () => {
+  const ofLake = (more = {}) => head({ publicAddress: { slug: 'around-mirror-lake', kind: 'LAKE' }, publicTrip: null, publicLakePage: { ...LAKE, ...more } });
+  const { get, asked } = await site({ head: ofLake(), kits, adventures });
+  const { status, text } = await get('/adventures/around-mirror-lake');
+  expect(status).toBe(200);
+  expect(text).toContain(`<title>Around Mirror Lake · ${NAME}</title>`);
+  expect(text).toContain('<meta property="og:description" content="Ridden around 9 times, 717 km in all." />');
+  expect(text).toContain('<meta property="og:image" content="https://site.test/pictures/cc/preview" />');
+  expect(text).toContain('<div class="opening"><nav');
+  expect(dataIn(text)).toEqual({ texts: WRITTEN, kits: kits.publicKits, address: { slug: 'around-mirror-lake', kind: 'LAKE' }, opening: { name: 'Around Mirror Lake', text: null } });
+  // its color is always the same, so the adventures are not asked for
+  expect(asked.map((a) => a.name).sort()).toEqual(['head', 'kits']);
+  const described = await site({ head: ofLake({ text: 'It took a week once.', preview: null }) });
+  const other = (await described.get('/adventures/around-mirror-lake')).text;
+  expect(other).toContain('<meta property="og:description" content="It took a week once." />');
+  expect(other).not.toContain('og:image');
+  expect((await described.get('/adventures/laps-of-mirror-lake?a=1')).headers.location).toBe('/adventures/around-mirror-lake?a=1');
+});
+
+it('hands out the list of lakes, and has no such page without it', async () => {
+  const { status, text } = await (await site({ lakes, adventures, numbers, kits })).get('/lakes');
+  expect(status).toBe(200);
+  expect(text).toContain(`<title>Two lakes · ${NAME}</title>`);
+  expect(text).toContain('<meta property="og:description" content="Near &lt;Northtown&gt;." />');
+  expect(text).toContain('<link rel="canonical" href="https://site.test/lakes" />');
+  // the picture of a lake with a page
+  expect(text).toContain('<meta property="og:image" content="https://site.test/pictures/cc/preview" />');
+  expect(text).toContain('<h1>Two lakes</h1><p>Near &lt;Northtown&gt;.</p>');
+  // and nothing new in the menu
+  expect(text).toContain('<a href="/">Home</a><a href="/map">Map</a><a href="/#adventures">Adventures</a><a href="/gear">Gear</a><a href="/#projects">Projects</a>');
+  expect(dataIn(text).lakes).toEqual(lakes);
+  const alone = { ...lakes, publicLakes: { ...lakes.publicLakes, text: null }, publicLakePages: [] };
+  const bare = (await (await site({ lakes: alone, adventures, numbers })).get('/lakes')).text;
+  expect(bare).toContain('<meta property="og:description" content="1 of 2 ridden around so far." />');
+  expect(bare).not.toContain('og:image');
+
+  for (const none of [noLakes, { ...lakes, publicLakes: null }, { ...lakes, publicLakes: { ...lakes.publicLakes, lakes: [] } }]) expect((await (await site({ lakes: none, adventures, numbers })).get('/lakes')).status).toBe(404);
+  const unknown = await (await site({ adventures, numbers })).get('/lakes');
+  expect([unknown.status, unknown.headers['retry-after']]).toEqual([503, '60']);
+  expect(unknown.text).toContain(`<title>${NAME}</title>`);
+  expect(dataIn(unknown.text)).not.toHaveProperty('lakes');
 });
 
 it('gives a trail the color it has on the maps, and opens it without', async () => {
@@ -296,18 +350,18 @@ it('keeps search engines away until it is told otherwise', async () => {
   expect((await hidden.get('/robots.txt')).text).toBe('User-agent: *\nAllow: /\n');
   expect((await hidden.get('/sitemap.xml')).status).toBe(404);
 
-  const found = await site({ adventures, numbers, kits }, { isIndexed: true });
+  const found = await site({ adventures, numbers, kits, lakes }, { isIndexed: true });
   expect((await found.get('/')).headers['x-robots-tag']).toBeUndefined();
   expect((await found.get('/robots.txt')).text).toBe('User-agent: *\nAllow: /\n\nSitemap: https://site.test/sitemap.xml\n');
   const { text } = await found.get('/sitemap.xml');
   expect([...text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])).toEqual(
-    ['/', '/map', '/adventures/owl-rock', '/adventures/lantern-way', '/gear', '/gear/weekend-by-bike', '/gear/a-day-on-foot', '/sources'].map((p) => `https://site.test${p}`));
+    ['/', '/map', '/adventures/owl-rock', '/adventures/lantern-way', '/adventures/around-mirror-lake', '/lakes', '/gear', '/gear/weekend-by-bike', '/gear/a-day-on-foot', '/sources'].map((p) => `https://site.test${p}`));
 });
 
-it('has no sitemap while it does not know the adventures or the kits', async () => {
-  for (const answers of [{ numbers, kits }, { numbers, adventures }]) expect((await (await site(answers, { isIndexed: true })).get('/sitemap.xml')).status).toBe(503);
-  const without = await site({ adventures, numbers, kits: { publicKits: [] } }, { isIndexed: true });
-  expect((await without.get('/sitemap.xml')).text).not.toContain('/gear');
+it('has no sitemap while it does not know the adventures, the lakes or the kits', async () => {
+  for (const answers of [{ numbers, kits, lakes }, { numbers, adventures, lakes }, { numbers, adventures, kits }]) expect((await (await site(answers, { isIndexed: true })).get('/sitemap.xml')).status).toBe(503);
+  const without = await site({ adventures, numbers, kits: { publicKits: [] }, lakes: noLakes }, { isIndexed: true });
+  expect((await without.get('/sitemap.xml')).text).not.toMatch(/gear|lake/);
 });
 
 it('has a strict policy on every answer', async () => {

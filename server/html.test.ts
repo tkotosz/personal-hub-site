@@ -10,7 +10,7 @@ it('makes a description of a text: one line, cut after a word', () => {
 });
 
 it('says when and how far a trip without a text was, one of a single day by its date', () => {
-  const about = (to: string) => aboutAdventure({ publicAddress: null, publicTrail: null, publicTrip: { name: 'Owl Rock', text: null, from: '2026-06-13', to, distanceMeters: 187_000, preview: null } }, '/adventures/owl-rock')?.description;
+  const about = (to: string) => aboutAdventure({ publicAddress: null, publicLakePage: null, publicTrail: null, publicTrip: { name: 'Owl Rock', text: null, from: '2026-06-13', to, distanceMeters: 187_000, preview: null } }, '/adventures/owl-rock')?.description;
   expect(about('2026-06-13')).toBe('13 June 2026, 187 km.');
   expect(about('2026-06-14')).toBe('13 to 14 June 2026, 187 km.');
 });

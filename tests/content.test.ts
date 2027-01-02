@@ -11,9 +11,9 @@ it('has nothing where the owner has not written yet: a text that only stands in 
 });
 
 it('has no link in the texts that is written in a way no page has', () => {
-  const nothing = { parts: { map: false, adventures: false, gear: false, projects: false, about: true }, adventures: [], kits: [] };
+  const nothing = { parts: { map: false, adventures: false, gear: false, projects: false, about: true }, adventures: [], kits: [], lakes: undefined };
   for (const text of TEXTS.about) {
-    for (const [, href] of text.matchAll(/\]\(([^)]*)\)/g)) expect(href).toMatch(/^(https:\/\/\S+|\/(map|gear(#bikes)?|#(adventures|projects))|\/(adventures|gear)\/[a-z0-9]+(-[a-z0-9]+)*(#\S+)?)$/);
+    for (const [, href] of text.matchAll(/\]\(([^)]*)\)/g)) expect(href).toMatch(/^(https:\/\/\S+|\/(map|lakes|gear(#bikes)?|#(adventures|projects))|\/(adventures|gear)\/[a-z0-9]+(-[a-z0-9]+)*(#\S+)?)$/);
     // none is left with its brackets
     expect(saidIn(text, nothing).map((s) => s.text).join('')).not.toMatch(/[[\]]|\(\/|https:/);
   }

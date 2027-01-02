@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Adventure } from './answers.ts';
-import { colorsOf } from './colors.ts';
+import { colorsOf, LAKES } from './colors.ts';
 
 const adventure = (slug: string, from: string | null) => ({ slug, from }) as Adventure;
 
@@ -11,4 +11,12 @@ it('keeps the color of an adventure when others come', () => {
   expect(after.get('old')).toBe(before.get('old'));
   expect(after.get('late')).toBe(before.get('late'));
   expect(new Set(after.values()).size).toBe(4);
+});
+
+it('has a color for the lakes that no adventure gets, however many there are', () => {
+  const colors = (count: number) => [...colorsOf(Array.from({ length: count }, (_, i) => adventure(`a${i}`, `20${10 + i}-01-01`))).values()];
+  // these are on the site: the lakes change none of them
+  expect(colors(7)).toEqual(['#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff', '#2bbfae', '#e3c02f']);
+  expect(colors(20)).not.toContain(LAKES);
+  expect(colors(8)[7]).toBe(colors(8)[0]);
 });

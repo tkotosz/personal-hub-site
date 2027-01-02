@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SITE, type Texts } from '../content/site.ts';
 import { colorsOf } from '../shared/colors.ts';
-import { adventurePath, kitPath, pageOf, partsOf, type Page, type PageData, type Parts } from '../shared/pages.ts';
+import { listIn } from '../shared/lakes.ts';
+import { adventurePath, kitPath, LAKES_PATH, pageOf, partsOf, type Page, type PageData, type Parts } from '../shared/pages.ts';
 import type { Ask } from './api.ts';
 import type { File } from './files.ts';
-import { aboutAdventure, aboutGear, aboutKit, escaped, firstOfGear, firstOfHome, firstOfKit, firstOfPage, general, pageHtml, type About } from './html.ts';
+import { aboutAdventure, aboutGear, aboutKit, aboutLakes, escaped, firstOfGear, firstOfHome, firstOfKit, firstOfPage, general, pageHtml, type About } from './html.ts';
 import type { Metrics } from './metrics.ts';
 
 export type SiteSettings = {
@@ -85,10 +86,18 @@ export function createSite({ siteUrl, isIndexed, texts, ask, files, template, me
     if (address.slug !== slug) return moved(adventurePath(address.slug), search);
     const about = aboutAdventure(head, adventurePath(slug));
     if (about === null) return missing(path);
-    const it = (head.publicTrip ?? head.publicTrail)!;
+    const it = (head.publicTrip ?? head.publicTrail ?? head.publicLakePage)!;
     // A trail has the color it has on the maps, which goes by all of them. The list is kept, so this hardly ever asks.
-    const all = address.kind === 'TRIP' ? undefined : await ask('adventures');
+    const all = address.kind === 'TRIP' || address.kind === 'LAKE' ? undefined : await ask('adventures');
     return page(200, path, about, firstOfPage(parts, path, it.name, it.text, 'opening'), { texts, kits, address, opening: { name: it.name, text: it.text, color: colorsOf(all?.publicAdventures ?? []).get(slug) } });
+  }
+
+  async function lakes(path: string): Promise<Answer> {
+    const [answer, { data, parts }] = await Promise.all([ask('lakes'), known()]);
+    if (answer === undefined) return page(503, path, general(texts.intro, null), firstOfPage(parts, path, SITE.name, null, 'opening'), data, TRY_AGAIN);
+    const list = listIn(answer);
+    if (list === null) return missing(path);
+    return page(200, path, aboutLakes(list, answer.publicLakePages), firstOfPage(parts, path, list.title, list.text, 'opening'), { ...data, lakes: answer });
   }
 
   async function kit(slug: string, path: string, search: string): Promise<Answer> {
@@ -102,10 +111,10 @@ export function createSite({ siteUrl, isIndexed, texts, ask, files, template, me
 
   async function sitemap(): Promise<Answer> {
     if (!isIndexed) return NOT_FOUND;
-    const { data: { adventures, numbers, kits }, parts } = await known();
-    // a list without the adventures or the kits would tell a search engine they are gone
-    if (adventures === undefined || numbers === undefined || kits === undefined) return { status: 503, headers: { ...TEXT, 'Retry-After': '300' }, body: 'Try again later\n' };
-    const paths = ['/', ...(parts.map ? ['/map'] : []), ...adventures.map((a) => adventurePath(a.slug)), ...(parts.gear ? ['/gear'] : []), ...kits.map((k) => kitPath(k.slug)), '/sources'];
+    const [{ data: { adventures, numbers, kits }, parts }, lakes] = await Promise.all([known(), ask('lakes')]);
+    // a list without the adventures, the lakes or the kits would tell a search engine they are gone
+    if (adventures === undefined || numbers === undefined || kits === undefined || lakes === undefined) return { status: 503, headers: { ...TEXT, 'Retry-After': '300' }, body: 'Try again later\n' };
+    const paths = ['/', ...(parts.map ? ['/map'] : []), ...[...adventures, ...lakes.publicLakePages].map((a) => adventurePath(a.slug)), ...(listIn(lakes) === null ? [] : [LAKES_PATH]), ...(parts.gear ? ['/gear'] : []), ...kits.map((k) => kitPath(k.slug)), '/sources'];
     return {
       status: 200,
       headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache' },
@@ -116,9 +125,13 @@ export function createSite({ siteUrl, isIndexed, texts, ask, files, template, me
   async function pageAnswer(at: Page, path: string, search: string): Promise<Answer> {
     if (at.name === 'adventure') return adventure(at.slug, path, search);
     if (at.name === 'kit') return kit(at.slug, path, search);
+    if (at.name === 'lakes') return lakes(path);
     if (at.name === 'unknown') return missing(path);
-    const [{ data, parts }, plans] = await Promise.all([known(), at.name === 'home' ? ask('plans') : undefined]);
-    if (at.name === 'home') return page(200, path, general(texts.intro, '/'), firstOfHome(parts, data), { ...data, plans: plans?.publicPlans });
+    if (at.name === 'home') {
+      const [{ data, parts }, plans, lakes] = await Promise.all([known(), ask('plans'), ask('lakes')]);
+      return page(200, path, general(texts.intro, '/'), firstOfHome(parts, data), { ...data, plans: plans?.publicPlans, lakes });
+    }
+    const { data, parts } = await known();
     if (at.name === 'sources') return page(200, path, general(texts.intro, '/sources', 'Sources'), firstOfPage(parts, path, 'Sources', null), data);
     if (at.name === 'gear') {
       if (data.kits?.length === 0) return missing(path);

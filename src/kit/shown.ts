@@ -1,7 +1,8 @@
+import type { LakeShown } from '@tkotosz/adventure-kit/lakes';
 import type { PhotoShown, Pictures } from '@tkotosz/adventure-kit/ui';
 import type { TrailShown } from '@tkotosz/adventure-kit/trail';
 import type { TripShown } from '@tkotosz/adventure-kit/trip';
-import type { Photo, Picture, Trail, Trip, TripPhoto, Weather } from '../../shared/answers.ts';
+import type { LakePage, Photo, Picture, Trail, Trip, TripPhoto, Weather } from '../../shared/answers.ts';
 
 /** What the public API gives, as the kit's views draw it. */
 type Shown = PhotoShown & { picture: Picture };
@@ -38,3 +39,5 @@ export const trailShown = (trail: Trail) =>
     stamps: trail.stamps.map(({ passedOn, ...stamp }) => ({ ...stamp, stampedOn: passedOn })),
     outings: trail.outings.map((outing) => ({ ...outing, activity: outing, photos: outing.photos.map((p) => ({ ...p, photo: photoShown(p.photo) })) })),
   }) satisfies TrailShown;
+
+export const lakeShown = (lake: LakePage) => ({ ...lake, laps: lake.laps.map((lap) => ({ ...lap, photos: lap.photos.map(photoShown) })) }) satisfies LakeShown;

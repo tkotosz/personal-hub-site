@@ -43,7 +43,8 @@ export type Numbers = { countryCount: number; townCount: number; summitCount: nu
 export type Area = { name: string; strength: number; shape: string[] };
 export type Peak = { name: string; isPass: boolean; elevationMeters: number | null } & Position;
 
-export type Address = { slug: string; kind: AdventureKind };
+/** A lake is never among the adventures: it has a page, and that is a question of its own. */
+export type Address = { slug: string; kind: AdventureKind | 'LAKE' };
 
 export type Photo = { id: string; isVideo: boolean; hasClip: boolean; caption: string | null; position: Position | null; picture: Picture };
 export type Town = { name: string; isFirst: boolean };
@@ -157,6 +158,49 @@ export type Trail = {
   outings: Outing[];
 };
 
+/** Of all laps around a lake. `count` is 0 while it is still to ride. */
+export type LapSums = {
+  count: number;
+  distanceMeters: number;
+  durationSeconds: number;
+  /** Null when none was ridden in one day as a ride of its own. */
+  fastestSeconds: number | null;
+  /** Of the fastest one, else of the last one. Null when that is not known. */
+  elevationGainMeters: number | null;
+  /** The days of the first one. */
+  firstFrom: string | null;
+  firstTo: string | null;
+  /** The last day of the last one. */
+  lastTo: string | null;
+  /** How long the last ride was, when every lap was a part of a longer one. */
+  rideMeters: number | null;
+};
+/** `outline`: closed lines, from OpenStreetMap, which has to be named beside them. `way`: a lap once there is one, else one suggested. */
+type Water = { loopMeters: number; outline: string[]; way: string[]; sums: LapSums };
+/** A lake on the list. `pageSlug`: of its own page, null when it has none. */
+export type Lake = { name: string; pageSlug: string | null } & Water;
+export type Lakes = { title: string; text: string | null; lakes: Lake[] };
+/** `rideMeters`: how long the whole ride was, when the lap was a part of it. Its time is then only about. */
+export type Lap = {
+  name: string;
+  from: string;
+  to: string;
+  dayCount: number;
+  distanceMeters: number;
+  durationSeconds: number;
+  elevationGainMeters: number | null;
+  rideMeters: number | null;
+  isFastest: boolean;
+  /** Why it does not count as the fastest. */
+  notFastestBecause: string | null;
+  route: string[];
+  photos: Photo[];
+};
+/** A lake with its laps. Its name is that of the page, such as Around Mirror Lake. */
+export type LakePage = { slug: string; name: string; text: string | null; cover: Photo | null; laps: Lap[] } & Water;
+/** The same for a card. */
+export type LakePageListed = Omit<LakePage, 'laps' | 'cover' | 'loopMeters'> & { preview: string | null };
+
 /** `SCALE`: weighed by the owner; `MAKER`: what the maker says. */
 export type Weight = { grams: number; from: 'SCALE' | 'MAKER' };
 /** What things weigh together, in one of the kit's variants. `…NotWeighed`: how many are not in the sum. */
@@ -210,6 +254,7 @@ export type Head = {
   publicAddress: Address | null;
   publicTrip: { name: string; text: string | null; from: string; to: string | null; distanceMeters: number; preview: string | null } | null;
   publicTrail: { name: string; text: string | null; distanceMeters: number; doneMeters: number; preview: string | null } | null;
+  publicLakePage: { name: string; text: string | null; sums: { count: number; distanceMeters: number }; preview: string | null } | null;
 };
 
 /** The answer of each saved query, by the name of its file. */
@@ -224,6 +269,8 @@ export type Answers = {
   head: Head;
   trip: { publicTrip: Trip | null };
   trail: { publicTrail: Trail | null };
+  lakes: { publicLakes: Lakes | null; publicLakePages: LakePageListed[] };
+  lake: { publicLakePage: LakePage | null };
   kits: { publicKits: KitListed[] };
   kit: { publicKit: Kit | null };
 };
