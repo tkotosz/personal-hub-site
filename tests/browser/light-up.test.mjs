@@ -6,7 +6,7 @@ import { mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 setUp();
 /** As they began, the lakes as one by their first lap and what is only planned last, and their colors. */
 const ORDER = ['lakes', 'duck-round', 'lantern-way', 'copper-kettle-way-2026', 'kettle-hill-in-a-day-2026', 'heron-coast-2026', 'goose-round'];
-const COLORS = ['#ff7a6b', '#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff', '#2bbfae'];
+const COLORS = ['#2bbfae', '#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff', '#e8503f'];
 
 /**
  * A page that writes down with each picture which adventures are dim, on the kit's map (`live`) and on the plain one (`plain`), in
