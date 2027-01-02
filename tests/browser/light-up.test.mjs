@@ -209,3 +209,29 @@ test('adventures that come late light up, too, and a map that comes late takes o
   const states = (await page.evaluate(() => window.seen)).map(({ live, plain }) => live ?? plain).filter((dim) => dim !== null);
   for (let i = 1; i < states.length; i++) assert.ok(states[i].every((slug) => states[i - 1].includes(slug)), 'none is dim again');
 });
+
+test('a map that comes late takes over without a dark moment, and the plain one does not flash when it was not there yet', async (t) => {
+  const { page } = await watched(t, {
+    prepare: async (page) => {
+      await slow(page, '**/assets/LiveMap-*.js', 2600);
+      await page.addInitScript(() => {
+        window.frames = [];
+        const look = () => {
+          const [map, plain, live] = ['.site-map', '.site-map > .lines', '.site-map > .live-map'].map((at) => document.querySelector(at));
+          const opacity = (e) => (e ? Number(getComputedStyle(e).opacity) : 0);
+          if (map) window.frames.push({ state: map.className, plain: opacity(plain) * opacity(plain?.firstElementChild), live: opacity(live), isLate: plain?.firstElementChild.getAnimations().some((a) => a.animationName === 'late') });
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+    },
+  });
+  await mapThere(page);
+  const frames = await page.evaluate(() => window.frames);
+  const from = frames.findIndex(({ plain }) => plain > 0.99);
+  assert.ok(from >= 0, 'the plain one was there');
+  const darkest = Math.min(...frames.slice(from).map(({ plain, live }) => 1 - (1 - plain) * (1 - live)));
+  assert.ok(darkest > 0.9, `never darker than ${darkest}`);
+  const taking = frames.filter(({ state }) => state.includes('is-ready'));
+  assert.ok(taking.length > 3 && taking.every(({ isLate }) => isLate), 'what hides it until it is late still does when the other comes');
+});

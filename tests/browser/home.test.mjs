@@ -251,7 +251,7 @@ for (const [why, options, prepare] of [
     await map.locator('.country').first().waitFor({ state: 'attached' });
     assert.equal(await map.locator('[data-adventure]').count(), 5);
     assert.equal(await map.locator('.ways').count(), 1);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines')).opacity === '1');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);
     if (options.hasWebGl === false) assert.deepEqual(mapFiles(requests), [], 'nothing is loaded that can not be shown');
     const pin = map.getByRole('link', { name: 'The Lantern Way' });

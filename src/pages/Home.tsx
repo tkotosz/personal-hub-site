@@ -40,16 +40,16 @@ export function Home() {
   /** The adventure the mouse or the focus is on, on the map or in its card: both light up. */
   const [lit, setLit] = useState<string | null>(null);
 
+  const intro = useRef<HTMLDivElement>(null);
+  const room = (width: number, height: number) => {
+    const { offsetTop: top, offsetLeft, offsetWidth } = intro.current ?? { offsetTop: height, offsetLeft: 0, offsetWidth: 0 };
+    return roomAround({ top, right: offsetLeft + offsetWidth }, width, height);
+  };
   const hero = useRef<HTMLElement>(null);
   const { unlit, onDrawn, end } = useLightUp(adventures ?? NONE, hero, isFlight);
   const light = (slug: string | null) => {
     if (slug !== null) end();
     setLit(slug);
-  };
-  const intro = useRef<HTMLDivElement>(null);
-  const room = (width: number, height: number) => {
-    const { offsetTop: top, offsetLeft, offsetWidth } = intro.current ?? { offsetTop: height, offsetLeft: 0, offsetWidth: 0 };
-    return roomAround({ top, right: offsetLeft + offsetWidth }, width, height);
   };
 
   const colors = colorsOf(adventures ?? []);

@@ -85,8 +85,9 @@ as `lit` and tell the other.
 
 `SiteMap` shows the kit's map (`src/kit/LiveMap.tsx`) where the browser has WebGL. Until it is there, and where it can't be shown (no
 WebGL, its file gone, no background), `LinesMap` is in its place: everything as lines in an SVG. The lines wait a moment before they
-show themselves, so most visits see only the one map. Both have the props of `src/map/types.ts`. On either, names never lie over each
-other; one without a free place is left out, as the list has it too.
+show themselves, so most visits see only the one map. When it comes later, it fades in over
+them before they go. Both have the props of `src/map/types.ts`. On either, names never lie over each other; one without a free place is
+left out, as the list has it too.
 
 - **On the home page** it is the top of a page to scroll past: no finger moves it, and only the adventures can be tapped. It flies in from
   the globe once for each visitor (`src/home/flight.ts` keeps that in the browser), and not with reduced motion.
