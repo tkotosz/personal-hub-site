@@ -74,6 +74,11 @@ same one on its own page: there the server says which, as the page does not load
 are. The public API says no more of them, so they have no page, are no links and are not on the map. They are a question of their own
 (`plans`): without an answer, or without any, the home page is as it is without them and says nothing about it.
 
+**A trip of one day** (`isOneDay` in `src/home/TripCards.tsx`: its first day is its last, so never one under way) has its climb on its card in
+place of its way: the 100 heights the API gives of such a trip only (`climbOf` in `src/home/strip.ts`). Its facts say no number of days. Without heights the card is as of any
+trip. On its page the kit has the climb and the day by the clock instead of a list of days, in the trip's time zone. Only of such a trip the
+API says times and where along the way a photo was taken.
+
 **Cards and map** light up together: whichever of the two the mouse or the focus is on, the home page and the list of `/map` know it
 as `lit` and tell the other.
 
@@ -120,7 +125,7 @@ so the app asks for nothing when it starts.
 The views of a trip and a trail and the map are the same as in the hub's admin app: they come from its package `@tkotosz/adventure-kit`
 (the folder `packages/adventure-kit` of personal-hub-admin; its `README.md` says what is in it). Only `src/kit.ts` and `src/kit/` know it:
 
-- `shown.ts` turns what the public API answers into what the views draw, and says where the clip of a video is: beside its picture, and loaded
+- `shown.ts` turns what the public API answers into what the views draw (what is null there and may only be missing here is left out), and says where the clip of a video is: beside its picture, and loaded
   only when it is played; `TripPage` and `TrailPage` put the site's menu and foot around them.
 - `LiveMap.tsx` is the kit's map with the props of the site's.
 - `styles.ts` loads the kit's styles and, after them, what the site changes (`src/styles/kit.css`). They stay when one goes back to the home

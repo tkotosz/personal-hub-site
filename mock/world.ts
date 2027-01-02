@@ -32,6 +32,17 @@ export function way([a, b]: Place, [c, d]: Place, points = 120, sway = 0.025): P
   });
 }
 
+/** The place on a line after this share of its length. */
+export function placeOn(line: Place[], share: number): Place {
+  const steps = line.slice(1).map((b, i) => Math.hypot(b[0] - line[i][0], (b[1] - line[i][1]) * Math.cos((b[0] * Math.PI) / 180)));
+  let left = share * steps.reduce((sum, step) => sum + step, 0);
+  for (const [i, step] of steps.entries()) {
+    if (left <= step) return [line[i][0] + ((line[i + 1][0] - line[i][0]) * left) / step, line[i][1] + ((line[i + 1][1] - line[i][1]) * left) / step];
+    left -= step;
+  }
+  return line.at(-1)!;
+}
+
 export const heights = (from: number, to: number, top: number, points: number): number[] =>
   Array.from({ length: points }, (_, i) => {
     const share = i / (points - 1);

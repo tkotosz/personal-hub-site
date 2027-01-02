@@ -1,7 +1,7 @@
 /* What the site changes of the kit's parts; loaded after the kit's own styles (src/kit/styles.ts). */
 
-/* names on the map, for which MapLibre has a font of its own */
-.maplibregl-map { font-family: inherit; }
+/* Names on the map, for which MapLibre has a font of its own. Twice the class: its styles can come after these. */
+.maplibregl-map.maplibregl-map { font-family: inherit; }
 /* the map's credit, which MapLibre has in white */
 .maplibregl-map .maplibregl-ctrl-attrib, .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
 .maplibregl-map .maplibregl-ctrl-attrib a { color: var(--muted); }
@@ -12,6 +12,8 @@
 :is(.trip, .trail) .trip-bar .menu { pointer-events: auto; }
 :is(.trip, .trail).wide .trip-bar { margin: 0; padding: 0; }
 .trail.wide .trip-bar { margin-bottom: 22px; }
+/* a day on a phone has its name right below the menu, without a map between them */
+.trip.one-day.phone .trip-bar { margin-bottom: 12px; }
 .trail.wide .trip-bar .menu { margin-left: 2px; }
 
 /* below an adventure */

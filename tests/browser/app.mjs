@@ -39,10 +39,10 @@ export function setUp() {
  * A page in a browser context of its own. The test fails on any error in the console (but the failures a test asks for) and on
  * any request to another address. `expected`: errors the test is about. `requests`: what was asked for so far. `before`: what to do
  * with the page before it goes anywhere. `hasWebGl: false`: a browser that can't draw the map. `until`: how far it has
- * to have loaded.
+ * to have loaded. `timezoneId`: where the visitor is.
  */
-export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, hasWebGl = true, until = 'networkidle', before = async () => {} } = {}) {
-  const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, hasTouch: viewport.width < 820 });
+export async function open(t, path, { viewport = PHONE, mock = 'full', reducedMotion = 'no-preference', javaScriptEnabled = true, expected = /^$/, hasWebGl = true, until = 'networkidle', timezoneId, before = async () => {} } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion, javaScriptEnabled, timezoneId, hasTouch: viewport.width < 820 });
   await context.addCookies([{ name: 'mock', value: mock, url: APP }]);
   const [problems, requests] = [[], []];
   await context.route((url) => url.origin !== APP, (route) => {

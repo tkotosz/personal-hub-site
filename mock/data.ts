@@ -1,13 +1,20 @@
-import type { Adventure, Area, Outing, Peak, Photo, Picture, Plan, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, Weather } from '../shared/answers.ts';
-import { block, encoded, heights, pictureName, way, type Place } from './world.ts';
+import type { Adventure, Area, Outing, Peak, Photo, Picture, Plan, Summit, Town, Trail, TrailStage, Trip, TripActivity, TripDay, TripPhoto, Weather } from '../shared/answers.ts';
+import { block, encoded, heights, pictureName, placeOn, way, type Place } from './world.ts';
 
 /**
- * Invented adventures: a finished trip with a day of every kind, a trip that still goes on, a trail in the middle (a stage done in
+ * Invented adventures: a finished trip with a day of every kind, one of a single day, flat until its last hill, a trip that still goes on, a trail in the middle (a stage done in
  * two outings, one begun, two ahead), a trail nothing was done of, and a finished one by bike. Trips still to come, of some of which
  * little is known. And invented places, and ways.
  */
 const [MILL, GEESE, FERN, QUINCE, HILL, COPPER, SEA]: Place[] = [[45.1, 5.2], [45.2, 5.38], [45.32, 5.58], [45.36, 5.75], [45.46, 5.98], [45.38, 6.2], [45.3, 6.5]];
 const [HERON, REED, DUNE]: Place[] = [[44.72, 5.5], [44.66, 5.86], [44.8, 6.2]];
+/** The one day: its stops, each with the next, and how far the hill at its end is. */
+const DAY_STOPS: Place[] = [[44.97, 6.38], [44.76, 5.98], [44.83, 5.47], [45.17, 5.62], [45.33, 5.84], HILL];
+const DAY_LINE = DAY_STOPS.slice(1).flatMap((stop, i) => way(DAY_STOPS[i], stop, 60, 0.02).slice(i === 0 ? 0 : 1));
+const [DAY_KM, FLAT_KM] = [187, 168];
+/** How high the day is after so many kilometers. */
+const dayHeight = (km: number): number =>
+  Math.round(km < FLAT_KM ? 105 - 9 * Math.cos(km / 11) + 5 * Math.sin(km / 2.7) : 104 + 1241 * ((km - FLAT_KM) / (DAY_KM - FLAT_KM)) + 22 * Math.sin(Math.PI * (km - FLAT_KM)) ** 2);
 
 /** `origin`: the addresses of pictures are whole ones, as the real API gives them. */
 export function mockData(origin: string) {
@@ -15,23 +22,23 @@ export function mockData(origin: string) {
     const address = `${origin}/pictures/${pictureName(name)}`;
     return { small: `${address}/small`, large: `${address}/large`, width, height };
   };
-  const photo = (name: string, caption: string | null = null, position: Place | null = null, isTall = false): Photo =>
-    ({ id: pictureName(`${name}-id`).slice(0, 12), isVideo: false, hasClip: false, caption, position: position === null ? null : { latitude: position[0], longitude: position[1] }, picture: picture(name, isTall ? [1200, 1600] : undefined) });
+  const photo = (name: string, caption: string | null = null, position: Place | null = null, isTall = false): TripPhoto =>
+    ({ id: pictureName(`${name}-id`).slice(0, 12), isVideo: false, hasClip: false, takenAt: null, alongMeters: null, caption, position: position === null ? null : { latitude: position[0], longitude: position[1] }, picture: picture(name, isTall ? [1200, 1600] : undefined) });
   /** One without a clip is still waiting for it. */
-  const video = (name: string, hasClip: boolean): Photo => ({ ...photo(name), isVideo: true, hasClip });
+  const video = (name: string, hasClip: boolean): TripPhoto => ({ ...photo(name), isVideo: true, hasClip });
   const towns = (...names: string[]): Town[] => names.map((name) => ({ name, isFirst: true }));
   const summit = (name: string, elevationMeters: number | null, [latitude, longitude]: Place, isPass = false): Summit => ({ name, isPass, elevationMeters, latitude, longitude, isFirst: true });
   const weather = (temperatureCelsius: number, sky: Weather['sky']): Weather =>
     ({ temperatureCelsius, lowestCelsius: temperatureCelsius - 3, highestCelsius: temperatureCelsius + 4, sky, daylight: true, windMetersPerSecond: 4, gustsMetersPerSecond: 7, windDirectionDegrees: 270 });
   const activity = (sport: string, name: string, km: number, hours: number, line: Place[], [from, to, top]: number[]): TripActivity =>
-    ({ sport, name, distanceMeters: km * 1000, durationSeconds: hours * 3600, route: line.length === 0 ? [] : [encoded(line)], heights: heights(from, to, top, 100) });
+    ({ sport, name, startedAt: null, endedAt: null, distanceMeters: km * 1000, durationSeconds: hours * 3600, route: line.length === 0 ? [] : [encoded(line)], heights: heights(from, to, top, 100) });
   const day = (number: number, date: string, climb: number, activities: TripActivity[], more: Partial<TripDay> = {}): TripDay => ({
     number, day: date, title: null, note: null, sport: activities[0]?.sport ?? null,
-    distanceMeters: activities.reduce((sum, a) => sum + a.distanceMeters, 0), durationSeconds: activities.reduce((sum, a) => sum + a.durationSeconds, 0), elevationGainMeters: climb,
+    distanceMeters: activities.reduce((sum, a) => sum + a.distanceMeters, 0), durationSeconds: activities.reduce((sum, a) => sum + a.durationSeconds, 0), elevationGainMeters: climb, elevationLossMeters: null,
     activities, weather: null, towns: [], summits: [], photos: [], mainPhotoId: null, ...more,
   });
-  const trip = (slug: string, name: string, text: string | null, cover: Photo | null, isOver: boolean, days: TripDay[]): Trip => ({
-    slug, name, text, cover, days, state: isOver ? 'FINISHED' : 'ONGOING', from: days[0].day, to: isOver ? days.at(-1)!.day : null,
+  const trip = (slug: string, name: string, text: string | null, cover: TripPhoto | null, isOver: boolean, days: TripDay[]): Trip => ({
+    slug, name, text, cover, days, timeZone: null, state: isOver ? 'FINISHED' : 'ONGOING', from: days[0].day, to: isOver ? days.at(-1)!.day : null,
     distanceMeters: days.reduce((sum, d) => sum + d.distanceMeters, 0), durationSeconds: days.reduce((sum, d) => sum + d.durationSeconds, 0), elevationGainMeters: days.reduce((sum, d) => sum + d.elevationGainMeters, 0),
   });
 
@@ -51,6 +58,32 @@ export function mockData(origin: string) {
     day(1, '2026-12-27', 90, [activity('hiking', 'Reeds and frost', 19.5, 5, way(HERON, REED), [4, 8, 12])], { title: 'Reeds and frost', weather: weather(-1, 'CLEAR'), towns: towns('Reedwick'), photos: [photo('h1a', 'Ice on the reeds')] }),
     day(2, '2026-12-28', 120, [activity('hiking', 'Over the dunes', 22.1, 6, way(REED, DUNE), [8, 5, 30])], { title: 'Over the dunes', weather: weather(2, 'SNOW'), photos: [photo('h2a')] }),
   ]);
+
+  /** Of the one day: at a time of its zone, two hours before which it is in UTC, and after so many kilometers. */
+  const onDay = (time: string, km: number | null, shot: TripPhoto): TripPhoto => {
+    const at = km === null ? null : placeOn(DAY_LINE, km / DAY_KM);
+    return { ...shot, takenAt: utc(time), alongMeters: km === null ? null : km * 1000, position: at && { latitude: at[0], longitude: at[1] } };
+  };
+  const utc = (time: string) => `2026-06-13T${String(Number(time.slice(0, 2)) - 2).padStart(2, '0')}${time.slice(2)}Z`;
+  const dayRide: TripActivity = {
+    ...activity('cycling', 'To the hill and up', DAY_KM, 9 + 1 / 3, DAY_LINE, [0, 0, 0]), startedAt: utc('05:48'), endedAt: utc('19:12'), heights: Array.from({ length: 496 }, (_, i) => dayHeight((i / 495) * DAY_KM)),
+  };
+  const oneDay: Trip = {
+    ...trip('kettle-hill-in-a-day-2026', 'Up Kettle Hill in a Day', 'The hill is the last thing on the way, and the evening light on it does not wait. So: one day, all of the canal, and then up.', photo('day-cover', 'The last bend'), true, [
+      day(1, '2026-06-13', 1480, [dayRide], {
+        elevationLossMeters: 231,
+        title: 'Up Kettle Hill in a Day', note: 'Forty rolls and not one of them too many.', weather: weather(21, 'MOSTLY_CLEAR'), summits: [summit('Kettle Hill', 1345, HILL)],
+        towns: towns('Lower Whistle', 'Upper Whistle', 'Little Lantern', 'Oldbridge', 'Marmalade', 'Three Geese', 'Fernhollow', 'Quince'),
+        photos: [
+          onDay('05:51', 0.6, photo('d1', 'Nobody else is up')), onDay('08:10', 41, photo('d2')), onDay('08:14', 41.4, photo('d3', 'Rolls, the first ten', null, true)), onDay('10:35', null, photo('d4', 'A heron that did not want to be here')),
+          onDay('12:50', 117, photo('d5')), onDay('12:58', 117, video('d6', true)), onDay('13:05', 117.3, photo('d7', 'Lunch')), onDay('16:20', 166, photo('d8', 'There it is')),
+          onDay('17:40', 176, photo('day-cover', 'The last bend')), onDay('18:31', 182, photo('d9')), onDay('19:20', DAY_KM, photo('d10', 'The top')), onDay('19:34', DAY_KM, photo('d11', null, null, true)), onDay('19:58', DAY_KM, photo('d12', 'Down there is the canal')),
+        ],
+        mainPhotoId: photo('day-cover').id,
+      }),
+    ]),
+    timeZone: 'Europe/Paris',
+  };
 
   /** A stage has a point every 100 meters. `done`: from one share of it to another. */
   const stage = (number: number, name: string, km: number, climbMeters: number, from: Place, to: Place, [low, high, top]: number[], ...done: [number, number][]): TrailStage => ({
@@ -105,6 +138,7 @@ export function mockData(origin: string) {
   const ofTrip = (t: Trip): Adventure => ({
     slug: t.slug, kind: 'TRIP', state: t.state, name: t.name, text: t.text, from: t.from, to: t.to, dayCount: t.days.length, distanceMeters: t.distanceMeters, doneMeters: t.distanceMeters, elevationGainMeters: t.elevationGainMeters,
     cover: t.cover?.picture ?? null, done: t.days.flatMap((d) => d.activities.flatMap((a) => a.route)), ahead: [], trail: null,
+    heights: t === oneDay ? Array.from({ length: 100 }, (_, i) => dayHeight((i / 99) * DAY_KM)) : null,
   });
   const ofTrail = (t: Trail): Adventure => {
     const all = t.stages.flatMap((s) => s.heights);
@@ -115,6 +149,7 @@ export function mockData(origin: string) {
       slug: t.slug, kind: t.kind, state: t.state, name: t.name, text: t.text, from: t.outings[0]?.day ?? null, to: t.state === 'FINISHED' ? last!.day : null, dayCount: t.outings.length,
       distanceMeters: t.distanceMeters, doneMeters: t.doneMeters, elevationGainMeters: t.outings.reduce((sum, o) => sum + (o.elevationGainMeters ?? 0), 0), cover: t.cover?.picture ?? null,
       done: t.stages.flatMap((s) => s.doneParts.map((p) => line(s, p.from, p.to))),
+      heights: null,
       ahead: t.stages.filter((s) => !s.isDone).map((s) => line(s, s.doneParts.at(-1)?.to ?? 0, s.heights.length - 1)),
       trail: {
         officialMeters: t.officialMeters, doneStageCount: t.stages.filter((s) => s.isDone).length, stampCount: t.stamps.length, passedStampCount: t.stamps.filter((s) => s.passedOn !== null).length,
@@ -142,9 +177,9 @@ export function mockData(origin: string) {
   ];
 
   return {
-    adventures: [ofTrip(heron), ofTrail(lantern), ofTrail(goose), ofTrip(kettle), ofTrail(duck)],
+    adventures: [ofTrip(heron), ofTrail(lantern), ofTrail(goose), ofTrip(oneDay), ofTrip(kettle), ofTrail(duck)],
     plans,
-    trips: [heron, kettle],
+    trips: [heron, oneDay, kettle],
     trails: [lantern, goose, duck],
     /** Addresses adventures had before. */
     moved: { 'lantern-trail': 'lantern-way', 'kettle-2026': 'copper-kettle-way-2026' } as Record<string, string>,
