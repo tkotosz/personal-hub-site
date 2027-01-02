@@ -30,6 +30,19 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await page.getByText('1 to 5 May 2026', { exact: true }).waitFor();
   });
 
+  test(`the covers are sharp on a ${name}, whatever their shape`, async (t) => {
+    const { page } = await open(t, '/', { viewport, reducedMotion: 'reduce' });
+    const covers = page.locator('.cover img, .under-way img');
+    await covers.first().waitFor();
+    for (const image of await covers.all()) {
+      await image.scrollIntoViewIfNeeded();
+      const shown = await image.evaluate(async (e) => { await e.decode(); return { file: e.currentSrc, width: e.naturalWidth, height: e.naturalHeight, box: [e.clientWidth, e.clientHeight] }; });
+      assert.match(shown.file, /\/large$/);
+      assert.ok(shown.width >= shown.box[0] && shown.height >= shown.box[1], JSON.stringify(shown));
+    }
+    assert.match(await page.locator('.progress-last img').first().evaluate((e) => e.currentSrc), /\/small$/);
+  });
+
   test(`the menu and the intro do not move when the code starts, on a ${name}`, async (t) => {
     const look = (page) => page.evaluate(() => [...document.querySelectorAll('.menu, .intro')].map((e) => [e.outerHTML, JSON.stringify(e.getBoundingClientRect())]));
     for (const mock of ['full', 'empty', 'one']) {
@@ -171,6 +184,20 @@ test('a trip that goes on and has one day so far still says so', async (t) => {
   await page.getByText('1 day, 42 km, 210 m up so far').waitFor();
 });
 
+test('no name on the map lies over the intro, in windows of any size', async (t) => {
+  for (const hasWebGl of [true, false]) for (const [width, height] of [[390, 844], [320, 640], [1366, 660], [1440, 900], [2560, 1300]]) {
+    const { page } = await open(t, '/', { viewport: { width, height }, reducedMotion: 'reduce', hasWebGl });
+    const names = page.locator(hasWebGl ? '.adventure-label:visible' : '.map-name');
+    await names.first().waitFor({ timeout: 20_000 });
+    const intro = await page.locator('.intro').boundingBox();
+    for (const name of await names.all()) {
+      const box = await name.boundingBox();
+      const isOver = box.x < intro.x + intro.width && box.x + box.width > intro.x && box.y < intro.y + intro.height && box.y + box.height > intro.y;
+      assert.ok(!isOver, `${await name.textContent()} at ${width} x ${height}, ${hasWebGl ? 'the map' : 'the lines'}`);
+    }
+  }
+});
+
 test('a site with nothing on it yet', async (t) => {
   const { page, requests } = await open(t, '/', { mock: 'empty' });
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), SITE.name);
@@ -268,7 +295,7 @@ for (const [why, options, prepare] of [
     await map.locator('.country').first().waitFor({ state: 'attached' });
     assert.equal(await map.locator('[data-adventure]').count(), 6);
     assert.equal(await map.locator('.ways').count(), 1);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines')).opacity === '1');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);
     if (options.hasWebGl === false) assert.deepEqual(mapFiles(requests), [], 'nothing is loaded that can not be shown');
     const pin = map.getByRole('link', { name: 'The Lantern Way' });

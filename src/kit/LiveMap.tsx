@@ -27,7 +27,7 @@ const coveredBy = (room: Room): Covered => {
  * `onFailed`: it can't be shown here.
  */
 export default function LiveMap(props: LiveProps & { onReady: () => void; onFailed: () => void }) {
-  const { label, adventures, lit, hrefOf, countries, regions, towns, summits, routes, about = 'adventures', focus = null, isFixed = false, fliesIn = false } = props;
+  const { label, adventures, lit, unlit, hrefOf, countries, regions, towns, summits, routes, about = 'adventures', focus = null, isFixed = false, fliesIn = false } = props;
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<HubMap | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -54,8 +54,11 @@ export default function LiveMap(props: LiveProps & { onReady: () => void; onFail
     areas,
     routes: ways,
     summits: { peaks, marked, isQuiet: about !== 'summits' },
-    adventures: { adventures: onMap, lit, hasLabels: isArrived, onOpen: (id) => latest.current.onOpen(id), onPoint: (id) => latest.current.onLight(id) },
-  }), [areas, ways, peaks, marked, about, onMap, lit, isArrived]);
+    adventures: {
+      adventures: onMap, lit, unlit, hasLabels: isArrived,
+      onOpen: (id) => latest.current.onOpen(id), onDrawn: () => latest.current.onDrawn?.(), onPoint: (id) => latest.current.onLight(id),
+    },
+  }), [areas, ways, peaks, marked, about, onMap, lit, unlit, isArrived]);
   const whole = useMemo(() => wholeOf({ adventures, countries, routes }), [adventures, countries, routes]);
   // one without a town has no color closer in
   const isBare = useMemo(() => area !== undefined && towns !== undefined && !isAnyIn(area, towns), [area, towns]);

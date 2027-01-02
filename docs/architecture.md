@@ -86,11 +86,17 @@ as `lit` and tell the other.
 
 `SiteMap` shows the kit's map (`src/kit/LiveMap.tsx`) where the browser has WebGL. Until it is there, and where it can't be shown (no
 WebGL, its file gone, no background), `LinesMap` is in its place: everything as lines in an SVG. The lines wait a moment before they
-show themselves, so most visits see only the one map. Both have the props of `src/map/types.ts`. On either, names never lie over each
-other; one without a free place is left out, as the list has it too.
+show themselves, so most visits see only the one map. When it comes later, it fades in over
+them before they go. Both have the props of `src/map/types.ts`. On either, names never lie over each other; one without a free place is
+left out, as the list has it too.
 
 - **On the home page** it is the top of a page to scroll past: no finger moves it, and only the adventures can be tapped. It flies in from
   the globe once for each visitor (`src/home/flight.ts` keeps that in the browser), and not with reduced motion.
+- **On every later visit** the adventures there are dim at first, as the others are beside a lit one, and light up one after the other in the
+  order they began (`src/home/lightUp.ts`). The home page only says which are not lit yet (`unlit`); either map fades them by itself, so there is one
+  change for each adventure and none for each picture. It begins when the lines are drawn and somebody can see them, on the plain map
+  where the other can't be shown or takes more than 3 seconds. The mouse, the focus or a finger ends it, and then all are lit. Once for each
+  load of the page, and not with reduced motion.
 - **On `/map`** everything can be tapped: a country, region, town or summit is then shown in the list, and one chosen in the list is gone
   to. Countries turn into regions and those into towns closer in, as in the hub; a country without a region stays as a whole among the
   regions (`src/kit/levels.ts`). The chosen one has a line around it at every level, and the map goes no closer than it has its color.

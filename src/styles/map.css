@@ -2,9 +2,11 @@
 .site-map { position: relative; width: 100%; height: 100%; background: #05070b; }
 .site-map > div { position: absolute; inset: 0; transition: opacity 0.7s; }
 /* most visits see only the one map: the lines show themselves when it takes its time */
-.site-map.is-waiting > .lines { animation: late 0.6s 1.2s both; }
+.site-map:not(.is-failed) > .lines > * { animation: late 0.6s 1.2s both; }
 @keyframes late { from { opacity: 0; } }
-.site-map.is-ready > .lines, .site-map.is-waiting > .live-map { opacity: 0; }
+.site-map.is-waiting > .live-map { opacity: 0; }
+/* only when the other is nearly there: two that fade at once would be darker in between */
+.site-map.is-ready > .lines { opacity: 0; transition: opacity 0.4s 0.3s; }
 .live-map-box { width: 100%; height: 100%; }
 /* over the shade of the home page, where the map's own parts are, too */
 .live-map .maplibregl-ctrl-bottom-right { z-index: 3; }
@@ -25,6 +27,8 @@
 .map-name::before { content: ''; width: 12px; height: 3.5px; border-radius: 9px; background: var(--c); }
 .map-name small { font-size: 13px; font-weight: 400; color: var(--soft); }
 .map-name:hover { background: #26282e; }
+/* on the home page one after the other, as on the kit's map */
+.lines-map.is-lighting-up :is(.adventure, .map-name) { transition-duration: 0.6s; }
 .map-place { position: absolute; z-index: 2; padding: 3px 10px; border-radius: 8px; background: #eceef2; color: #000; font-size: 14px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -100%); }
 .map-credit { position: absolute; z-index: 3; right: 0; bottom: 0; padding: 2px 8px; background: #0e0f11b0; color: var(--muted); font-size: 10.5px; }
 
@@ -59,6 +63,6 @@
   .map-page .maplibregl-ctrl-bottom-right { bottom: 45svh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-map > div { transition: none; }
-  .site-map.is-waiting > .lines { animation: none; }
+  .site-map > div, .site-map.is-ready > .lines { transition: none; }
+  .site-map:not(.is-failed) > .lines > * { animation: none; }
 }

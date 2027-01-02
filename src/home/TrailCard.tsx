@@ -30,7 +30,7 @@ export function TrailCard({ adventure: a, trail, top, color, isLit, onLight }: {
         </div>
         {lastOuting !== null && (
           <div className="progress-last">
-            {lastOuting.picture !== null && <Photo picture={lastOuting.picture} sizes="84px" />}
+            {lastOuting.picture !== null && <Photo picture={lastOuting.picture} isThumbnail />}
             <div><small>Last time, {spanOf(lastOuting.day, lastOuting.day)}</small><b>{lastOuting.name}</b></div>
           </div>
         )}

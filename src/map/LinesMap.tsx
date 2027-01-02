@@ -9,7 +9,7 @@ import { wholeOf } from './whole.ts';
  * The map without a background: everything as plain lines in an SVG. It is what a browser without WebGL gets, and what is there
  * until the real map has loaded.
  */
-export default function LinesMap({ label, adventures, lit, onLight, hrefOf, onOpen, countries = [], regions = [], towns = [], summits = [], routes = [], focus = null, room }: MapProps) {
+export default function LinesMap({ label, adventures, lit, unlit, onLight, hrefOf, onOpen, countries = [], regions = [], towns = [], summits = [], routes = [], focus = null, room }: MapProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [[width, height], setSize] = useState([0, 0]);
   useLayoutEffect(() => {
@@ -31,12 +31,13 @@ export default function LinesMap({ label, adventures, lit, onLight, hrefOf, onOp
   const place = box === null || width === 0 ? null : fitted(box, width, height, free);
   const names = place === null || focus !== null ? new Map<string, Spot>() : placed(
     drawn.flatMap((a) => (a.box === null ? [] : [{ id: a.id, text: isNarrow ? a.name : `${a.name} ${a.note}`, spots: spotsOf(a, place) }])),
-    { left: free.left * 0.5, top: free.top * 0.7, right: width - free.right * 0.3, bottom: height - free.bottom * 0.6 },
+    // as far beyond its room as the kit's map puts them
+    { left: free.left - 32, top: free.top - 32, right: width - free.right + 32, bottom: height - free.bottom + 32 },
   );
-  const styleOf = (id: string) => ({ opacity: lit === null || lit === id ? undefined : 0.25 });
+  const styleOf = (id: string) => ({ opacity: (lit === null ? unlit?.includes(id) : lit !== id) ? 0.25 : undefined });
 
   return (
-    <div ref={frame} className="lines-map" role="region" aria-label={label}>
+    <div ref={frame} className={unlit === undefined ? 'lines-map' : 'lines-map is-lighting-up'} role="region" aria-label={label}>
       {place !== null && (
         <svg width={width} height={height} aria-hidden="true">
           <g transform={`translate(${place.x.toFixed(2)} ${place.y.toFixed(2)}) scale(${place.scale.toFixed(3)})`}>
