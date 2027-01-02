@@ -15,7 +15,7 @@ const SHOWN = {
   lake: { parts: ['Around Mirror Lake'], onMap: ['Around Mirror Lake', '9 times', LAKE], solid: 1, dashed: 0 },
   noLakes: { parts: [], onMap: null },
 };
-const ADVENTURES = 5;
+const ADVENTURES = 6;
 const h1 = (page) => page.getByRole('heading', { level: 1 });
 const ofLakes = (page, at) => page.locator(at).filter({ hasText: /Mirror Lake|Eight lakes/ });
 
@@ -46,17 +46,26 @@ for (const [name, viewport] of SIZES) {
 }
 
 test('no adventure loses its name on the map to the lakes', async (t) => {
+  // the same map with a name for the lakes that needs no room: lakes outside of the adventures make it show more, and then all have less
+  const nameless = (page) => page.route(({ pathname }) => pathname === '/', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll(LIST, 'x').replaceAll('"Around Mirror Lake"', '"x"') });
+  });
   for (const hasWebGl of [true, false]) for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1366, 660], [1440, 900], [2560, 1300]]) {
-    const names = {};
-    for (const mock of ['noLakes', 'full', 'lake']) {
-      const { page } = await open(t, '/', { viewport: { width, height }, mock, reducedMotion: 'reduce', hasWebGl });
-      if (hasWebGl) await mapThere(page);
-      const shown = page.locator(hasWebGl ? '.adventure-label:visible' : '.map-name');
-      await shown.first().waitFor();
-      names[mock] = await shown.evaluateAll((all) => all.map((e) => e.getAttribute('href')));
-      await page.context().close();
+    for (const mock of ['full', 'lake']) {
+      const names = [];
+      for (const before of [nameless, undefined]) {
+        const { page } = await open(t, '/', { viewport: { width, height }, mock, reducedMotion: 'reduce', hasWebGl, before });
+        if (hasWebGl) await mapThere(page);
+        const shown = page.locator(hasWebGl ? '.adventure-label:visible' : '.map-name');
+        await shown.first().waitFor();
+        names.push((await shown.evaluateAll((all) => all.map((e) => e.getAttribute('href')))).filter((href) => href !== '/lakes' && href !== LAKE));
+        if (before !== undefined) assert.equal(await page.getByText(mock === 'full' ? LIST : 'Around Mirror Lake').count(), 0);
+        await page.context().close();
+      }
+      assert.ok(names[0].length > 0);
+      assert.deepEqual(names[1], names[0], `${mock} at ${width} x ${height}, ${hasWebGl ? 'the map' : 'the lines'}`);
     }
-    for (const mock of ['full', 'lake']) assert.deepEqual(names.noLakes.filter((href) => !names[mock].includes(href)), [], `${mock} at ${width} x ${height}, ${hasWebGl ? 'the map' : 'the lines'}`);
   }
 });
 

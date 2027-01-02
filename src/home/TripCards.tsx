@@ -7,11 +7,15 @@ import { boxOf, pathOf } from '../map/flat.ts';
 import { Photo } from '../Photo.tsx';
 import { Link } from '../router.tsx';
 import { lightProps, type CardLight } from './light.ts';
+import { climbOf } from './strip.ts';
 
-/** `3 days, 142 km, 1 200 m up` */
+/** Its first day is its last. A trip under way may have one day so far, and is none. */
+const isOneDay = (a: Adventure): boolean => a.kind === 'TRIP' && a.from !== null && a.from === a.to;
+
+/** `3 days, 142 km, 1 200 m up`; of one day, whose date is above, only what it was. */
 const factsOf = (a: Adventure): string => {
-  const days = counted(a.dayCount, 'day', 'days');
-  return [days, kilometers(a.doneMeters), ...(a.elevationGainMeters > 0 ? [`${count(a.elevationGainMeters)} m up`] : [])].join(', ');
+  const days = isOneDay(a) ? [] : [counted(a.dayCount, 'day', 'days')];
+  return [...days, kilometers(a.doneMeters), ...(a.elevationGainMeters > 0 ? [`${count(a.elevationGainMeters)} m up`] : [])].join(', ');
 };
 
 /** Where it went, alone: north is up, as large as its box. */
@@ -24,13 +28,19 @@ function Way({ lines }: { lines: string[] }) {
   return drawing === null ? null : <svg className="way" viewBox={drawing.box} preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d={drawing.d} /></svg>;
 }
 
-/** A finished adventure, by its cover. */
+/** A day's way up and down, from one edge of the picture to the other. */
+const Climb = ({ shape, line }: { shape: string; line: string }) => (
+  <svg className="climb" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path className="climb-ground" d={shape} /><path className="climb-line" d={line} /></svg>
+);
+
+/** A finished adventure, by its cover. One of a single day has its climb over it in place of its way. */
 export function Cover({ adventure: a, color, isLit, onLight }: { adventure: Adventure } & CardLight) {
+  const climb = useMemo(() => climbOf(a.heights), [a.heights]);
   return (
     <li className={isLit ? 'cover is-lit' : 'cover'} style={{ '--c': color } as CSSProperties} {...lightProps({ onLight })}>
       <figure>
         {a.cover !== null && <Photo picture={a.cover} />}
-        <Way lines={a.done} />
+        {climb === null ? <Way lines={a.done} /> : <Climb {...climb} />}
       </figure>
       <h3><Link className="whole" href={adventurePath(a.slug)}>{a.name}</Link></h3>
       {a.from !== null && <p className="num">{spanOf(a.from, a.to ?? a.from)}</p>}

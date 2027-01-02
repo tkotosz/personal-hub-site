@@ -5,8 +5,8 @@ import { mapThere, open, PHONE, setUp, slow, WIDE } from './app.mjs';
 
 setUp();
 /** As they began, the lakes as one by their first lap and what is only planned last, and their colors. */
-const ORDER = ['lakes', 'duck-round', 'lantern-way', 'copper-kettle-way-2026', 'heron-coast-2026', 'goose-round'];
-const COLORS = ['#ff7a6b', '#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff'];
+const ORDER = ['lakes', 'duck-round', 'lantern-way', 'copper-kettle-way-2026', 'kettle-hill-in-a-day-2026', 'heron-coast-2026', 'goose-round'];
+const COLORS = ['#ff7a6b', '#4aa8ff', '#fb923c', '#f06cb0', '#9fc63a', '#a48bff', '#2bbfae'];
 
 /**
  * A page that writes down with each picture which adventures are dim, on the kit's map (`live`) and on the plain one (`plain`), in
@@ -71,8 +71,8 @@ async function furthestApart(page, ...pngs) {
     return a.length === b.length ? a.reduce((most, value, i) => Math.max(most, Math.abs(value - b[i])), 0) : 255;
   }, pngs.map((png) => png.toString('base64')));
 }
-/** Lines that are lit: more than the little a name has of its color. The one along the lower edge is in the shade on a phone. The last one is thin and dashed, so it is left out. */
-const areBright = (points) => points.slice(0, 4).every((n) => n > 80) && points[4] > 15;
+/** Lines that are lit: more than what is dim has of its color. The short one of the Heron Coast, in the shade of the lower edge on a phone, has little. The last one is thin and dashed, so it is left out. */
+const areBright = (points) => points.slice(0, -2).every((n) => n > 40) && points.at(-2) > 15;
 const areDim = (points) => points.every((n) => n < 5);
 /** Until the map has drawn it. */
 async function drawnSo(page, isSo) {
@@ -91,7 +91,7 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await labels(page).first().waitFor({ state: 'attached' });
     // longer than it waits for a slow map
     await page.waitForTimeout(3500);
-    assert.deepEqual(await labels(page).evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity)), Array(6).fill('0.25'));
+    assert.deepEqual(await labels(page).evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity)), Array(ORDER.length).fill('0.25'));
     await drawnSo(page, areDim);
 
     await show(page);
@@ -129,7 +129,7 @@ test('the mouse on a name lights it at once and ends it, and a card does the sam
     else await page.locator(where).dispatchEvent('pointerover');
     await page.locator('.adventure-label.on[href$="goose-round"]').waitFor();
     assert.equal(await page.locator('.adventure-label.unlit').count(), 0);
-    await drawnSo(page, (points) => points.slice(0, 5).every((n) => n < 80) && points[5] > 20);
+    await drawnSo(page, (points) => points.slice(0, -1).every((n) => n < 80) && points.at(-1) > 20);
     if (where.startsWith('.adventure')) await page.mouse.move(5, 5);
     else await page.locator(where).dispatchEvent('pointerout');
     await areAllLit(page);

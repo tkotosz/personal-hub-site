@@ -17,13 +17,13 @@ for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
     await mapThere(page);
     await fits(page, 'the home page');
     assert.deepEqual(await headings(page), [
-      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'The Copper Kettle Way', 'The Duck Round',
+      'Under way', 'Winter on the Heron Coast', 'The Lantern Way', 'The Goose Round', 'Finished', 'Up Kettle Hill in a Day', 'The Copper Kettle Way', 'The Duck Round',
       'Around Mirror Lake', 'Eight lakes worth riding around', 'Planned', 'The Long Way to Quince', 'Three Ponds and a Ferry', 'Over Goose Saddle', 'Projects', 'Kettle Timer', 'Owl Counter', 'About',
     ]);
     const map = page.getByRole('region', { name: 'Map of everywhere I have been' });
     await map.locator('.adventure-label:visible').first().waitFor();
-    // five adventures, and the lakes as one
-    assert.equal(await map.locator('.adventure-label').count(), 6);
+    // six adventures, and the lakes as one
+    assert.equal(await map.locator('.adventure-label').count(), 7);
     // the first adventure looks in below the map
     assert.ok((await page.locator('#adventures').boundingBox()).y < viewport.height);
     const lantern = page.locator('.progress').first();
@@ -141,6 +141,50 @@ test('without an answer about the trips still to come the home page is as it is 
   assert.ok(unknown.includes('Finished') && unknown.includes('About') && !unknown.includes('Planned'));
 });
 
+/** The home page with its adventures changed, as the server puts them into it. */
+const withAdventures = (change) => (page) =>
+  page.route((url) => url.pathname === '/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/(id="page-data">)(.*?)(<\/script>)/s, (_, before, json, after) => {
+      const data = JSON.parse(json);
+      data.adventures.forEach(change);
+      return before + JSON.stringify(data).replaceAll('<', '\\u003c') + after;
+    });
+    await route.fulfill({ response, body });
+  });
+const DAY = 'Up Kettle Hill in a Day';
+
+for (const [name, viewport] of [['phone', PHONE], ['desktop', WIDE]]) {
+  test(`an adventure of one day has its climb on its card, on a ${name}`, async (t) => {
+    const { page } = await open(t, '/', { viewport, reducedMotion: 'reduce' });
+    const [card, longer] = [DAY, 'The Copper Kettle Way'].map((hasText) => page.locator('.cover', { hasText }));
+    assert.deepEqual(await card.locator('p').allTextContents(), ['13 June 2026', '187 km, 1\u202f480 m up']);
+    assert.equal(await card.locator('.way').count(), 0);
+    assert.equal(await longer.locator('.climb').count(), 0);
+    assert.match(await longer.locator('p').last().textContent(), /^5 days, /);
+    const [picture, next, climb] = await Promise.all([card.locator('figure'), longer.locator('figure'), card.locator('.climb')].map((e) => e.boundingBox()));
+    const near = (a, b) => assert.ok(a.every((n, i) => Math.abs(n - b[i]) < 1), `${a} and ${b}`);
+    near([picture.width, picture.height, picture.y], [next.width, next.height, next.y]);
+    near([climb.x, climb.width, climb.y + climb.height], [picture.x, picture.width, picture.y + picture.height]);
+  });
+}
+
+test('the card of one day without a cover or without heights has what there is', async (t) => {
+  const bare = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce', before: withAdventures((a) => { if (a.name === DAY) a.cover = null; }) });
+  const card = bare.page.locator('.cover', { hasText: DAY });
+  assert.equal(await card.locator('img').count(), 0);
+  assert.ok(await card.locator('.climb').isVisible());
+  const flat = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce', before: withAdventures((a) => { if (a.name === DAY) a.heights = null; }) });
+  const plain = flat.page.locator('.cover', { hasText: DAY });
+  assert.ok(await plain.locator('.way').isVisible());
+  assert.deepEqual(await plain.locator('p').allTextContents(), ['13 June 2026', '187 km, 1\u202f480 m up']);
+});
+
+test('a trip that goes on and has one day so far still says so', async (t) => {
+  const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce', before: withAdventures((a) => { if (a.slug === 'heron-coast-2026') a.dayCount = 1; }) });
+  await page.getByText('1 day, 42 km, 210 m up so far').waitFor();
+});
+
 test('no name on the map lies over the intro, in windows of any size', async (t) => {
   for (const hasWebGl of [true, false]) for (const [width, height] of [[390, 844], [320, 640], [1366, 660], [1440, 900], [2560, 1300]]) {
     const { page } = await open(t, '/', { viewport: { width, height }, reducedMotion: 'reduce', hasWebGl });
@@ -237,7 +281,7 @@ test('an adventure on the map or in the list opens its page, and the way back re
   await page.goBack();
   await page.getByRole('heading', { level: 1, name: SITE.name }).waitFor();
   assert.equal(await page.title(), SITE.name);
-  await page.locator('.cover').first().click();
+  await page.locator('.cover', { hasText: 'The Copper Kettle Way' }).click();
   await page.waitForURL('**/adventures/copper-kettle-way-2026');
 });
 
@@ -252,7 +296,7 @@ for (const [why, options, prepare] of [
     const { page, requests } = await open(t, '/', { viewport: WIDE, ...options, before: prepare });
     const map = page.locator('.lines-map');
     await map.locator('.country').first().waitFor({ state: 'attached' });
-    assert.equal(await map.locator('[data-adventure]').count(), 6);
+    assert.equal(await map.locator('[data-adventure]').count(), 7);
     assert.equal(await map.locator('.ways').count(), 1);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.lines-map')).opacity === '1');
     assert.equal(await page.locator('.live-map').count(), 0);

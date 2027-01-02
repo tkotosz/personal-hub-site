@@ -31,6 +31,8 @@ export type Adventure = {
   cover: Picture | null;
   done: string[];
   ahead: string[];
+  /** Of a trip of one day, along its whole way. Null for all others, and where they are not known. */
+  heights: number[] | null;
   trail: TrailProgress | null;
 };
 
@@ -60,7 +62,20 @@ export type Weather = {
   gustsMetersPerSecond: number;
   windDirectionDegrees: number;
 };
-export type TripActivity = { sport: string; name: string; distanceMeters: number; durationSeconds: number; route: string[]; heights: number[] };
+/** `takenAt`, to the minute, and `alongMeters`, from where the day began: only of the photos of a trip of one day, and null where nobody knows. */
+export type TripPhoto = Photo & { takenAt: string | null; alongMeters: number | null };
+export type TripActivity = {
+  sport: string;
+  name: string;
+  /** Both only on a trip of one day, to the minute. Null where it is not known. */
+  startedAt: string | null;
+  endedAt: string | null;
+  distanceMeters: number;
+  /** Without its pauses. */
+  durationSeconds: number;
+  route: string[];
+  heights: number[];
+};
 export type TripDay = {
   number: number;
   day: string;
@@ -70,12 +85,14 @@ export type TripDay = {
   distanceMeters: number;
   durationSeconds: number;
   elevationGainMeters: number;
+  /** Null where it is not known. */
+  elevationLossMeters: number | null;
   activities: TripActivity[];
   weather: Weather | null;
   /** All of the day, known before or not. */
   towns: { name: string }[];
   summits: Omit<Peak, 'isPass'>[];
-  photos: Photo[];
+  photos: TripPhoto[];
   /** The large one of the day, by its `id`. Null: the owner chose none. */
   mainPhotoId: string | null;
 };
@@ -86,7 +103,9 @@ export type Trip = {
   text: string | null;
   from: string;
   to: string | null;
-  cover: Photo | null;
+  /** The one its times are in, such as Europe/London: only of a trip of one day. */
+  timeZone: string | null;
+  cover: TripPhoto | null;
   distanceMeters: number;
   durationSeconds: number;
   elevationGainMeters: number;

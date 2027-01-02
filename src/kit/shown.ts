@@ -2,7 +2,7 @@ import type { LakeShown } from '@tkotosz/adventure-kit/lakes';
 import type { PhotoShown, Pictures } from '@tkotosz/adventure-kit/ui';
 import type { TrailShown } from '@tkotosz/adventure-kit/trail';
 import type { TripShown } from '@tkotosz/adventure-kit/trip';
-import type { LakePage, Photo, Picture, Trail, Trip, Weather } from '../../shared/answers.ts';
+import type { LakePage, Photo, Picture, Trail, Trip, TripPhoto, Weather } from '../../shared/answers.ts';
 
 /** What the public API gives, as the kit's views draw it. */
 type Shown = PhotoShown & { picture: Picture };
@@ -12,14 +12,24 @@ export const PICTURES: Pictures<Shown> = { small: ({ picture }) => picture.small
 
 const photoShown = (photo: Photo): Shown => ({ ...photo, width: photo.picture.width, height: photo.picture.height });
 
+const tripPhotoShown = ({ takenAt, ...photo }: TripPhoto) => ({ ...photoShown(photo), alongMeters: photo.alongMeters, takenAt: takenAt ?? undefined });
+
 const weatherShown = ({ windMetersPerSecond, gustsMetersPerSecond, windDirectionDegrees, ...weather }: Weather) =>
   ({ ...weather, wind: { metersPerSecond: windMetersPerSecond, gustsMetersPerSecond, directionDegrees: windDirectionDegrees } });
 
+/** Only a trip of one day says its times and how far down it went. */
 export const tripShown = (trip: Trip) =>
   ({
     ...trip,
-    cover: trip.cover && photoShown(trip.cover),
-    days: trip.days.map((d) => ({ ...d, weather: d.weather && weatherShown(d.weather), photos: d.photos.map(photoShown) })),
+    timeZone: trip.timeZone ?? undefined,
+    cover: trip.cover && tripPhotoShown(trip.cover),
+    days: trip.days.map((d) => ({
+      ...d,
+      elevationLossMeters: trip.from === trip.to ? d.elevationLossMeters : null,
+      weather: d.weather && weatherShown(d.weather),
+      photos: d.photos.map(tripPhotoShown),
+      activities: d.activities.map((a) => ({ ...a, startedAt: a.startedAt ?? undefined })),
+    })),
   }) satisfies TripShown;
 
 export const trailShown = (trail: Trail) =>
