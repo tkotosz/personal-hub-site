@@ -20,6 +20,5 @@ export const LakePage = lazy(() => import('./kit/LakePage.tsx'));
 export const loadMap = () => import('./kit/LiveMap.tsx');
 
 /** Small enough for the first download: the drawing of a lake, and what lines and times are made of. */
-export { drawnLake, LakeDrawing } from '@tkotosz/adventure-kit/lakes';
+export { drawnLake, LakeDrawing, lapHours } from '@tkotosz/adventure-kit/lakes';
 export { decoded, decoded4 } from '@tkotosz/adventure-kit/map';
-export { hoursMinutes } from '@tkotosz/adventure-kit/words';

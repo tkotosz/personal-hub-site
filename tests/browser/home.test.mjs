@@ -265,6 +265,15 @@ for (const [why, options, prepare] of [
   });
 }
 
+test('only the name of what is not begun yet is dashed on the map, on either', async (t) => {
+  for (const hasWebGl of [true, false]) {
+    const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce', hasWebGl });
+    const names = page.locator(hasWebGl ? '.adventure-label' : '.map-name');
+    await names.first().waitFor({ state: 'attached' });
+    assert.deepEqual(await names.evaluateAll((all) => all.filter((e) => getComputedStyle(e).borderTopStyle === 'dashed').map((e) => e.getAttribute('href'))), ['/adventures/goose-round']);
+  }
+});
+
 test('a part of the page that the menu leads to is led to again after scrolling away', async (t) => {
   const { page } = await open(t, '/', { viewport: WIDE, reducedMotion: 'reduce' });
   const isThere = () => page.waitForFunction(() => Math.abs(document.getElementById('adventures').getBoundingClientRect().top - 40) < 2);

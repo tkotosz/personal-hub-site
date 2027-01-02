@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties } from 'react';
 import type { LakePageListed, LapSums } from '../../shared/answers.ts';
 import { adventurePath } from '../../shared/pages.ts';
 import { count, kilometers } from '../../shared/words.ts';
-import { drawnLake, hoursMinutes, LakeDrawing } from '../kit.ts';
+import { drawnLake, LakeDrawing, lapHours } from '../kit.ts';
 import { Link } from '../router.tsx';
 import { lightProps, type CardLight } from './light.ts';
 
@@ -27,8 +27,8 @@ export function LakeCard({ lake, color, isLit, onLight }: { lake: LakePageListed
 function numbersOf({ count: laps, fastestSeconds, distanceMeters, durationSeconds, elevationGainMeters, rideMeters }: LapSums): [number: string, what: string][] {
   if (laps === 1) {
     const up: [string, string][] = elevationGainMeters === null ? [] : [[`${count(elevationGainMeters)} m`, 'up']];
-    return [[`${rideMeters === null ? '' : '~'}${hoursMinutes(durationSeconds)}`, 'on the way'], [kilometers(distanceMeters), 'around'], ...up];
+    return [[`${rideMeters === null ? '' : '~'}${lapHours(durationSeconds)}`, 'on the way'], [kilometers(distanceMeters), 'around'], ...up];
   }
-  const fastest: [string, string][] = fastestSeconds === null ? [] : [[hoursMinutes(fastestSeconds), 'fastest lap']];
+  const fastest: [string, string][] = fastestSeconds === null ? [] : [[lapHours(fastestSeconds), 'fastest lap']];
   return [[count(laps), 'times around'], ...fastest, [kilometers(distanceMeters), 'in total'], [`${count(durationSeconds / 3600)} hours`, 'total time']];
 }

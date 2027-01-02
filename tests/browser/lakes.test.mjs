@@ -92,6 +92,18 @@ test('the card, the row and the lakes on the map light up together, and a name l
   await alone.page.waitForURL(`**${LAKE}`);
 });
 
+test('the fastest lap on the card is in whole minutes, never rounded up, as on its page', async (t) => {
+  const { page } = await open(t, '/', {
+    reducedMotion: 'reduce',
+    before: (page) => page.route(`${APP}/`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('"fastestSeconds":16992', `"fastestSeconds":${4 * 3600 + 43 * 60 + 38}`) });
+    }),
+  });
+  assert.match(await page.locator('.around dl').innerText(), /4h 43m/);
+  assert.match(await page.locator('script[type="application/json"]').first().textContent(), /"fastestSeconds":17018/);
+});
+
 /** From now on the answer with the lakes takes its time. */
 const slowLakes = (page, ms) => page.route('**/graphql?*', async (route) => {
   const response = await route.fetch();
