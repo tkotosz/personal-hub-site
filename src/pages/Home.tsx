@@ -11,6 +11,7 @@ import { isFirstFlight, rememberFlight } from '../home/flight.ts';
 import { Plans } from '../home/Plans.tsx';
 import { TrailCard } from '../home/TrailCard.tsx';
 import type { CardLight } from '../home/light.ts';
+import { useLightUp } from '../home/lightUp.ts';
 import { roomAround } from '../home/room.ts';
 import { Cover, UnderWay } from '../home/TripCards.tsx';
 import { SiteMap } from '../map/SiteMap.tsx';
@@ -19,6 +20,8 @@ import { pageData } from '../pageData.ts';
 import { Problem } from '../Problem.tsx';
 import { Link, navigate, useTitle } from '../router.tsx';
 import { useMapData } from '../useMapData.ts';
+
+const NONE: Adventure[] = [];
 
 /** A part is here only when it has something in it. The menu and the intro are the same as the server's (server/html.ts). */
 export function Home() {
@@ -42,20 +45,26 @@ export function Home() {
     const { offsetTop: top, offsetLeft, offsetWidth } = intro.current ?? { offsetTop: height, offsetLeft: 0, offsetWidth: 0 };
     return roomAround({ top, right: offsetLeft + offsetWidth }, width, height);
   };
+  const hero = useRef<HTMLElement>(null);
+  const { unlit, onDrawn, end } = useLightUp(adventures ?? NONE, hero, isFlight);
+  const light = (slug: string | null) => {
+    if (slug !== null) end();
+    setLit(slug);
+  };
 
   const colors = colorsOf(adventures ?? []);
   const going = (adventures ?? []).filter((a) => a.state !== 'FINISHED');
   const finished = (adventures ?? []).filter((a) => a.state === 'FINISHED');
   /** All strips have one scale, so that a high trail looks higher. */
   const top = Math.max(...going.flatMap((a) => a.trail?.heights ?? []), 0);
-  const lightOf = ({ slug }: Adventure): CardLight => ({ color: colors.get(slug)!, isLit: lit === slug, onLight: (isOn) => setLit(isOn ? slug : null) });
+  const lightOf = ({ slug }: Adventure): CardLight => ({ color: colors.get(slug)!, isLit: lit === slug, onLight: (isOn) => light(isOn ? slug : null) });
 
   return (
     <>
-      <header className={parts.map ? 'hero' : 'hero is-bare'}>
+      <header ref={hero} className={parts.map ? 'hero' : 'hero is-bare'} onPointerDownCapture={end}>
         {parts.map && (
           <SiteMap label="Map of everywhere I have been, with my adventures" {...map} room={room} isFixed fliesIn={isFlight} onArrived={rememberFlight}
-            lit={lit} onLight={setLit} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
+            lit={lit} unlit={unlit} onDrawn={onDrawn} onLight={light} hrefOf={adventurePath} onOpen={(slug) => navigate(adventurePath(slug))} />
         )}
         <Menu parts={parts} path="/" />
         <div ref={intro} className="intro" id="content">

@@ -2,14 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { loadMap } from '../kit.ts';
 import LinesMap from './LinesMap.tsx';
 import type { LiveProps } from './types.ts';
-
-function hasWebGl(): boolean {
-  try {
-    return document.createElement('canvas').getContext('webgl2') !== null;
-  } catch {
-    return false;
-  }
-}
+import { hasWebGl } from './webgl.ts';
 
 type Live = ComponentType<LiveProps & { onReady: () => void; onFailed: () => void }>;
 /** How long the one fades into the other (map.css). */
@@ -39,6 +32,10 @@ export function SiteMap(props: LiveProps) {
     const timer = setTimeout(() => setState('there'), FADE_MS);
     return () => clearTimeout(timer);
   }, [state]);
+
+  // the plain one is there all the time
+  const { onDrawn } = props;
+  useEffect(() => { if (state === 'failed') onDrawn?.(); }, [state, onDrawn]);
 
   const isShown = state === 'ready' || state === 'there';
   return (
