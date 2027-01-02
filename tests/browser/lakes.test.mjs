@@ -92,6 +92,36 @@ test('the card, the row and the lakes on the map light up together, and a name l
   await alone.page.waitForURL(`**${LAKE}`);
 });
 
+/** From now on the answer with the lakes takes its time. */
+const slowLakes = (page, ms) => page.route('**/graphql?*', async (route) => {
+  const response = await route.fetch();
+  if ((await response.text()).includes('"publicLakes"')) await new Promise((resolve) => setTimeout(resolve, ms));
+  await route.fulfill({ response }).catch(() => {});
+});
+
+test('whoever comes from another page sees the map move no more when the lakes arrive, and never waits long for it', async (t) => {
+  for (const from of ['/map', '/gear']) for (const [ms, count] of [[500, ADVENTURES + 1], [60_000, ADVENTURES]]) {
+    // the plain map, as it says where it is
+    const { page } = await open(t, from, { viewport: WIDE, reducedMotion: 'reduce', hasWebGl: false });
+    await slowLakes(page, ms);
+    await page.evaluate(() => {
+      window.places = new Set();
+      const look = () => {
+        const place = document.querySelector('.hero .lines-map svg > g')?.getAttribute('transform');
+        if (place) window.places.add(`${place} ${document.querySelectorAll('.hero [data-adventure]').length}`);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.locator('.menu').getByRole('link', { name: 'Home', exact: true }).click();
+    await page.locator('.hero .map-name').first().waitFor({ timeout: 5000 });
+    if (ms < 1000) await page.locator('.loops').waitFor();
+    await page.waitForTimeout(300);
+    const places = await page.evaluate(() => [...window.places]);
+    assert.deepEqual(places.map((p) => Number(p.split(' ').at(-1))), [count], `from ${from}, after ${ms} ms: ${places}`);
+  }
+});
+
 test('the map with all adventures has nothing of the lakes', async (t) => {
   const { page } = await open(t, '/map', { viewport: WIDE, reducedMotion: 'reduce' });
   await page.locator('.adventure-label:visible').first().waitFor({ timeout: 20_000 });
@@ -107,7 +137,7 @@ test('the drawings are at one scale, and look the same with the styles of the ma
       await fits(page, 'the home page');
       return page.locator('.lake-drawing').evaluateAll((all) => all.map((e) => {
         const [box, water, way] = [e.getBoundingClientRect(), getComputedStyle(e.querySelector('.water')), getComputedStyle(e.querySelector('.way'))];
-        return { width: box.width, height: box.height, kilometer: box.width / e.viewBox.baseVal.width, water: water.fill, way: [way.fill, way.stroke, way.strokeWidth, way.strokeDasharray, way.strokeLinecap], right: box.right, isIn: box.left >= 0 && box.right <= innerWidth };
+        return { width: box.width, height: box.height, around: e.querySelector('.way').getTotalLength() * (box.width / e.viewBox.baseVal.width), kilometer: box.width / e.viewBox.baseVal.width, water: water.fill, way: [way.fill, way.stroke, way.strokeWidth, way.strokeDasharray, way.strokeLinecap], right: box.right, isIn: box.left >= 0 && box.right <= innerWidth };
       }));
     };
     const [plain, loaded] = [await drawings(false), await drawings(true)];
@@ -118,7 +148,18 @@ test('the drawings are at one scale, and look the same with the styles of the ma
     for (const one of plain) assert.ok(one.isIn && one.width > 0, JSON.stringify(one));
     for (const { kilometer } of row) assert.ok(Math.abs(kilometer / row[0].kilometer - 1) < 0.01);
     assert.deepEqual([...new Set(row.map(({ way }) => way[1]))], ['rgb(255, 122, 107)']);
-    assert.equal(row.filter(({ way }) => way[3] !== 'none').length, 4, 'dashed while they are still to ride');
+    const dashed = row.filter(({ way }) => way[3] !== 'none');
+    assert.equal(dashed.length, 4, 'dashed while they are still to ride');
+    // a small one keeps its shape
+    for (const { around, way } of dashed) assert.ok(around === 0 || around / way[3].split(', ').reduce((sum, one) => sum + parseFloat(one), 0) > 8, `${way[3]} on ${around} px at ${viewport.width}`);
+  }
+});
+
+test('the names of the two large lakes stand on one line, at one height', async (t) => {
+  for (const width of [320, 360, 390, 820, 1440]) {
+    const { page } = await open(t, '/', { viewport: { width, height: 900 }, reducedMotion: 'reduce', hasWebGl: false });
+    const names = await page.locator('.loops-large b').evaluateAll((all) => all.map((e) => { const { top, height } = e.getBoundingClientRect(); return [Math.round(top), height < 1.5 * parseFloat(getComputedStyle(e).lineHeight)]; }));
+    assert.deepEqual(names, [[names[0][0], true], [names[0][0], true]], `at ${width}`);
   }
 });
 

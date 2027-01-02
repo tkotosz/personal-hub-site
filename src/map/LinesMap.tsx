@@ -63,7 +63,7 @@ export default function LinesMap({ label, adventures, lit, unlit, onLight, hrefO
       {drawn.flatMap((a) => {
         const spot = names.get(a.id);
         return spot === undefined ? [] : [
-          <Link key={a.id} className="map-name" href={hrefOf(a.id)} style={{ left: spot[0], top: spot[1], '--c': a.color, ...styleOf(a.id) } as CSSProperties}
+          <Link key={a.id} className={a.done.length === 0 ? 'map-name ahead' : 'map-name'} href={hrefOf(a.id)} style={{ left: spot[0], top: spot[1], '--c': a.color, ...styleOf(a.id) } as CSSProperties}
             onPointerEnter={() => onLight(a.id)} onPointerLeave={() => onLight(null)} onFocus={() => onLight(a.id)} onBlur={() => onLight(null)}>
             {a.name} {!isNarrow && a.note !== '' && <small>{a.note}</small>}
           </Link>,

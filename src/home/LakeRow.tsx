@@ -13,9 +13,13 @@ export function LakeRow({ list, color, isLit, onLight }: { list: Lakes } & CardL
     const [large, others] = [list.lakes.slice(0, 2), list.lakes.slice(2)];
     const [sizes, small] = [large.map(drawnLake), others.map(drawnLake)];
     const widest = (all: { width: number }[]) => Math.max(...all.map((l) => l.width), 0);
+    const narrower = large.length < 2 ? undefined : large[sizes[0].width < sizes[1].width ? 0 : 1];
     return {
       large, rest: [...others.filter(isRidden), ...others.filter((l) => !isRidden(l))],
-      scale: { '--row': sizes.reduce((sum, l) => sum + l.width, 0) || 1, '--beside': widest(small) || 0.001, '--high': Math.max(...[...sizes, ...small].map((l) => l.height)) || 1 },
+      scale: {
+        '--row': sizes.reduce((sum, l) => sum + l.width, 0) || 1, '--wider': widest(sizes) || 1, '--name': narrower?.name.length ?? 0,
+        '--beside': widest(small) || 0.001, '--high': Math.max(...[...sizes, ...small].map((l) => l.height)) || 1,
+      },
     };
   }, [list]);
   const one = (lake: Lake, i: number, isLarge: boolean) => {

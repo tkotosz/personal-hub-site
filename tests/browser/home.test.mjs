@@ -180,7 +180,9 @@ test('without an answer the rest stays, and it can be tried again', async (t) =>
   await page.getByRole('heading', { name: 'Projects' }).waitFor();
   await page.context().addCookies([{ name: 'mock', value: 'full', url: page.url() }]);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.getByRole('heading', { name: 'The Lantern Way' }).waitFor();
+  // all that has failed, not only what the page says it of
+  for (const name of ['The Lantern Way', 'Around Mirror Lake', 'Eight lakes worth riding around', 'Planned']) await page.getByRole('heading', { name, exact: true }).waitFor();
+  await page.locator('.menu').getByRole('link', { name: 'Gear' }).waitFor();
   assert.equal(await page.getByRole('alert').count(), 0);
 });
 

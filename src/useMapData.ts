@@ -4,20 +4,21 @@ import { useAsked } from './api.ts';
 import { decoded4 } from './kit.ts';
 import { lakesOnMap, onMap, shapesOf } from './map/adventures.ts';
 
-/** Only after the page is drawn: the map is the last thing to wait for. */
-function useLater(): boolean {
+/** So long after the page is drawn, or after `hasBegun`. */
+export function useLater(ms: number, hasBegun = true): boolean {
   const [isLater, setIsLater] = useState(false);
   useEffect(() => {
-    // Safari has no requestIdleCallback
-    const timer = setTimeout(() => setIsLater(true), 50);
+    if (!hasBegun) return;
+    const timer = setTimeout(() => setIsLater(true), ms);
     return () => clearTimeout(timer);
-  }, []);
+  }, [ms, hasBegun]);
   return isLater;
 }
 
 /** What the map shows from far away: the adventures at once, with the lakes under them where they are given, then the countries and the faint ways. What does not come is just not on it. */
 export function useMapData(adventures: Adventure[] | undefined, numbers: Numbers | null | undefined, lakes?: Answers['lakes']) {
-  const isLater = useLater();
+  // the map is the last thing to wait for; Safari has no requestIdleCallback
+  const isLater = useLater(50);
   const hasPlaces = isLater && numbers !== null && numbers !== undefined;
   const countries = useAsked(hasPlaces ? 'countries' : null).data?.publicPlaces?.countries;
   const routes = useAsked(isLater ? 'routes' : null).data?.publicRoutes?.lines;

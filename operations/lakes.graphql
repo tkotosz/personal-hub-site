@@ -1,4 +1,4 @@
-# The lakes worth riding around, and those with a page of their own: for their cards and the list. By itself, so that nothing else on the home page fails with it.
+# The lakes worth riding around, and those with a page of their own: for their cards and the list. By itself, so that nothing else on the home page fails with it. `preview` is for the server: the picture of a link to the list.
 query Lakes {
   publicLakes {
     title
@@ -18,7 +18,6 @@ query Lakes {
     slug
     name
     text
-    loopMeters
     outline
     way
     sums {

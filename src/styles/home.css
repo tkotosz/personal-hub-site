@@ -60,7 +60,8 @@
 :is(.around, .loops) .lake-drawing { display: block; width: var(--wide); overflow: visible; }
 :is(.around, .loops) .lake-drawing .water { fill: #173243; }
 :is(.around, .loops) .lake-drawing .way { fill: none; stroke: var(--c); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-:is(.around, .loops) .lake-drawing.ahead .way { stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linecap: butt; }
+/* thinner and finer the smaller it is, else a small one is only a few loose dashes */
+:is(.around, .loops) .lake-drawing.ahead .way { stroke-width: clamp(1.2px, var(--wide) * 0.09, 1.6px); stroke-dasharray: clamp(1.5px, var(--wide) * 0.1, 4px) clamp(0.9px, var(--wide) * 0.06, 3px); stroke-linecap: butt; }
 :is(.around, .loops) { position: relative; }
 :is(.around, .loops) :is(h2, .lake-drawing) { transition: color 0.15s, filter 0.2s; }
 :is(.around, .loops):is(:hover, .is-lit) h2 { color: color-mix(in srgb, var(--c) 45%, #fff); }
@@ -77,18 +78,22 @@
 .around dd { margin: 0; font-size: clamp(25px, 2.5vw, 33px); line-height: 1.15; letter-spacing: -0.025em; font-weight: 700; white-space: nowrap; }
 .around dt { margin-top: 2px; color: var(--muted); font-size: 15px; }
 
-/* all of them at one scale: --row is how wide the two large ones are together, --beside the widest of the rest, --high the highest, in kilometers */
+/* all of them at one scale: --row is how wide the two large ones are together, --wider the wider of them, --beside the widest of the rest, --high the highest, in kilometers;
+   --name: how many letters the other large one has */
 .loops { container-type: inline-size; --km: min((68cqw - 48px) / var(--row), (32cqw - 48px) / var(--beside), 420px / var(--high)); }
 .loops .loops-done { margin-top: 4px; color: var(--muted); font-size: 15.5px; }
 .loops-row, .loops-row ul { display: flex; flex-wrap: wrap; align-items: end; }
 .loops-row { gap: 40px 44px; margin-top: 44px; }
 .loops-row ul { flex: 1 1 200px; gap: 28px 30px; }
-.loops-row .loops-large { flex: none; flex-wrap: nowrap; gap: 44px; }
+/* their names are at one height, however many lines there are below them */
+.loops-row .loops-large { display: grid; flex: none; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; gap: 0 44px; }
+.loops-large li { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.loops-large .lake-drawing { align-self: end; }
 .loops-row .lake-drawing { margin-bottom: 12px; }
 .loops-row b { display: block; font-size: 15px; font-weight: 400; line-height: 1.3; }
 .loops-row small { display: block; color: var(--muted); font-size: 14px; }
 .loops-large b { font-size: 20px; font-weight: 650; letter-spacing: -0.012em; }
-.loops-large small { font-size: 15.5px; }
+.loops-large small { font-size: 15.5px; text-wrap: balance; }
 .loops-row .is-open { color: var(--muted); }
 
 /* still to come: dashed, as on the map what of a trail is ahead; nothing to press, so nothing changes below the mouse */
@@ -105,9 +110,11 @@
 
 /* beside the two large lakes the rest would be a narrow, high column there: they are below */
 @media (max-width: 1023px) {
-  .loops { --km: min((100cqw - 26px) / var(--row), 100cqw / var(--beside), 340px / var(--high)); }
+  /* the name of a narrow one has room beside the other */
+  .loops { --room: min(var(--name) * 1ch, 42cqw); --km: min((100cqw - 26px) / var(--row), (100cqw - 26px - var(--room)) / var(--wider), 100cqw / var(--beside), 340px / var(--high)); }
   .loops-row { gap: 30px; margin-top: 34px; }
-  .loops-row .loops-large { flex-basis: 100%; gap: 26px; }
+  .loops-row .loops-large { flex-basis: 100%; gap: 0 26px; }
+  .loops-large li { min-width: var(--room); }
   .loops-row ul { gap: 26px 20px; }
 }
 @media (max-width: 819px) {

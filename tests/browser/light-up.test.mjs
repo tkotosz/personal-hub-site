@@ -37,7 +37,7 @@ const watched = (t, { isFirst = false, isHidden = false, prepare = async () => {
 const show = (page) => page.evaluate(() => { window.isHidden = false; document.dispatchEvent(new Event('visibilitychange')); });
 const seen = (page, map) => page.evaluate((map) => window.seen.filter((s) => s[map] !== null).map((s) => ({ dim: s[map], at: s.at })), map);
 const labels = (page) => page.locator('.adventure-label');
-const areAllLit = (page, count = 6) => page.waitForFunction((count) => document.querySelectorAll('.adventure-label').length === count && [...document.querySelectorAll('.adventure-label')].every((e) => getComputedStyle(e).opacity === '1'), count);
+const areAllLit = (page) => page.waitForFunction((count) => document.querySelectorAll('.adventure-label').length === count && [...document.querySelectorAll('.adventure-label')].every((e) => getComputedStyle(e).opacity === '1'), ORDER.length);
 /** In which order they left the dim ones, and when. */
 function litIn(states) {
   const times = new Map();
@@ -201,8 +201,8 @@ test('adventures that come late light up, too, and a map that comes late takes o
   await late.page.context().addCookies([{ name: 'mock', value: 'full', url: late.page.url() }]);
   await late.page.getByRole('button', { name: 'Try again' }).click();
   await late.page.locator('.adventure-label.unlit').first().waitFor();
-  // only the adventures are asked for again
-  await areAllLit(late.page, 5);
+  // the lakes are asked for again, too
+  await areAllLit(late.page);
 
   const { page } = await watched(t, { prepare: (page) => slow(page, '**/assets/LiveMap-*.js', 3500) });
   await mapThere(page);

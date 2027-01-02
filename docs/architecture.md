@@ -81,12 +81,13 @@ laps (`publicLakePages` for the cards, `publicLakePage`). They are questions of 
 among the adventures, but its page is below `/adventures/`, so `publicAddress` says `LAKE`.
 
 - **On the home page** below "Finished": a card for each lake with a page (`src/home/LakeCard.tsx`), and the row of all lakes at one scale (`LakeRow.tsx`), which leads to
-  `/lakes`. The two longest loops set the scale, by CSS alone (`--km`, how long a kilometer is). The drawing is the kit's (`LakeDrawing`); its look here is in `home.css`, as the
+  `/lakes`. The two longest loops set the scale, by CSS alone (`--km`, how long a kilometer is); on a phone it also leaves room for the name of the narrower one. The drawing is the kit's (`LakeDrawing`); its look here is in `home.css`, as the
   kit's own styles come with the map, or never.
 - **On the map of the home page** all lakes are one adventure (`lakesOnMap` in `src/map/adventures.ts`): a solid line around those ridden around, a dashed one around the others, and one
   name, which leads to `/lakes`. Without the list it is the lake with a page, which leads there. Either way each lake is drawn once. Its `id` is that address, which no slug can be. It
   lies under the adventures and gets its name last (`isUnder`), so no adventure loses its name to it. `/map` has no lakes.
-- **Neither brings a map or a menu item.** Without an answer the home page is as it is without them.
+- **The map waits for them**, for at most a second (`Home`): who comes from another page of the site does not have them yet, and it would move once more. In the home page itself they are there from the start.
+- **Neither brings a map or a menu item.** Without an answer the home page is as it is without them, and "Try again" for the adventures asks for them again, as for everything else that failed.
 
 **Cards and map** light up together: whichever of the two the mouse or the focus is on, the home page and the list of `/map` know it
 as `lit` and tell the other.

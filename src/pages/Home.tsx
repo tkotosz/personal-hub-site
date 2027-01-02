@@ -22,7 +22,10 @@ import { Menu } from '../Menu.tsx';
 import { pageData } from '../pageData.ts';
 import { Problem } from '../Problem.tsx';
 import { Link, navigate, useTitle } from '../router.tsx';
-import { useMapData } from '../useMapData.ts';
+import { useLater, useMapData } from '../useMapData.ts';
+
+/** The map waits for the lakes, as it would move once more for them, but no longer than this. */
+const LAKES_PATIENCE_MS = 1000;
 
 /** Of a lake the map has the address, of an adventure its slug. */
 const pathOf = (id: string): string => (id.startsWith('/') ? id : adventurePath(id));
@@ -31,17 +34,20 @@ const pathOf = (id: string): string => (id.startsWith('/') ? id : adventurePath(
 export function Home() {
   useTitle(null);
   const { texts } = pageData;
-  const asked = useAsked('adventures');
-  const adventures = asked.data?.publicAdventures;
-  const numbers = useAsked('numbers').data?.publicPlaces;
-  const kits = useAsked('kits').data?.publicKits;
+  const asked = { adventures: useAsked('adventures'), numbers: useAsked('numbers'), kits: useAsked('kits'), plans: useAsked('plans'), lakes: useAsked('lakes') };
+  const adventures = asked.adventures.data?.publicAdventures;
   // without an answer the page is just without them
-  const plans = useAsked('plans').data?.publicPlans ?? [];
-  const lakes = useAsked('lakes').data;
+  const numbers = asked.numbers.data?.publicPlaces;
+  const kits = asked.kits.data?.publicKits;
+  const plans = asked.plans.data?.publicPlans ?? [];
+  const lakes = asked.lakes.data;
+  const retry = () => { for (const a of Object.values(asked)) if (a.state === 'failed') a.retry(); };
   const list = listIn(lakes);
   const parts = partsOf(adventures, numbers, kits, texts);
   const shown = numbersShown(numbers);
   const map = useMapData(adventures, numbers, lakes);
+  const isLate = useLater(LAKES_PATIENCE_MS, adventures !== undefined);
+  const hasMap = parts.map && (asked.lakes.state !== 'waiting' || isLate);
   const [isFlight] = useState(isFirstFlight);
   /** The adventure, or the lakes, the mouse or the focus is on, on the map or in its card: both light up. */
   const [lit, setLit] = useState<string | null>(null);
@@ -69,7 +75,7 @@ export function Home() {
   return (
     <>
       <header ref={hero} className={parts.map ? 'hero' : 'hero is-bare'} onPointerDownCapture={end}>
-        {parts.map && (
+        {hasMap && (
           <SiteMap label="Map of everywhere I have been, with my adventures" {...map} room={room} isFixed fliesIn={isFlight} onArrived={rememberFlight}
             lit={lit} unlit={unlit} onDrawn={onDrawn} onLight={light} hrefOf={pathOf} onOpen={(id) => navigate(pathOf(id))} />
         )}
@@ -85,7 +91,7 @@ export function Home() {
         </div>
       </header>
       <main className="home">
-        {asked.state === 'failed' && <section><Problem text="My adventures can't be loaded right now." retry={asked.retry} /></section>}
+        {asked.adventures.state === 'failed' && <section><Problem text="My adventures can't be loaded right now." retry={retry} /></section>}
         {parts.adventures && (
           <div id="adventures">
             {going.length > 0 && (
